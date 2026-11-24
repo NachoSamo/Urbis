@@ -179,8 +179,61 @@ function Landing() {
         <li><span>02</span><h3>Ubicar</h3><p>El mapa reúne evidencia, ubicación y avistamientos en el ticket de cada incidencia.</p></li>
         <li><span>03</span><h3>Derivar</h3><p>La auditoría del ticket muestra qué sistema o agente gestionó el caso y a qué área se derivó.</p></li>
       </ol>
+      <video className="landing-explainer-video" controls playsInline preload="none" src="/presentacion_urbis.mp4" aria-label="Video de presentación de Urbis">
+        Tu navegador no puede reproducir este video.
+      </video>
     </section>
+    <LandingDocs />
   </main>
+}
+
+// Conteos tomados de harness/proceso/mural-mesa24.html y frontend/public/decision-log.html.
+// Si cambian esos archivos, actualizar acá a mano (no lo verifica el smoke check).
+const DOC_STATS = { lienzos: 16, oficiales: 7, agregados: 9, decisiones: 149, core: 43, producto: 56, detalle: 39, pitch: 11 }
+
+function LandingDocs() {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    const onPointer = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) setOpen(false) }
+    addEventListener('keydown', onKey)
+    addEventListener('pointerdown', onPointer)
+    return () => {
+      removeEventListener('keydown', onKey)
+      removeEventListener('pointerdown', onPointer)
+    }
+  }, [open])
+
+  return <section className="landing-docs-section" ref={box} aria-labelledby="landing-docs-title">
+    <p className="landing-eyebrow">Del patrullaje a la acción</p>
+    <h2 id="landing-docs-title">Así llevamos a cabo el proceso</h2>
+    <p>Dieciséis lienzos y {DOC_STATS.decisiones} decisiones.</p>
+    <div className="landing-docs-stats">
+      <div className="landing-docs-stat">
+        <strong>{DOC_STATS.lienzos}</strong>
+        <span>lienzos de trabajo</span>
+        <small>{DOC_STATS.oficiales} oficiales · {DOC_STATS.agregados} agregados</small>
+      </div>
+      <div className="landing-docs-stat">
+        <strong>{DOC_STATS.decisiones}</strong>
+        <span>decisiones registradas</span>
+        <small>{DOC_STATS.core} core · {DOC_STATS.producto} producto</small>
+        <small>{DOC_STATS.detalle} detalle · {DOC_STATS.pitch} pitch</small>
+      </div>
+    </div>
+    <div className="landing-docs">
+      <button type="button" className="landing-docs-toggle" aria-expanded={open} aria-controls="landing-docs-section-list" onClick={() => setOpen(o => !o)}>
+        <span aria-hidden="true">{open ? '▾' : '▸'}</span> Documentación
+      </button>
+      <div id="landing-docs-section-list" className="landing-docs-list" hidden={!open}>
+        <a href="/mural-mesa24.html">Lienzos · Mesa 24</a>
+        <a href="/decision-log.html">Decision log</a>
+      </div>
+    </div>
+  </section>
 }
 
 function LandingSystem({ sectionRef }: { sectionRef: React.Ref<HTMLElement> }) {

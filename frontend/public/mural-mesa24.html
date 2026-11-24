@@ -326,7 +326,6 @@ td.c-ctrl { background: transparent; width: 1%; white-space: nowrap; }
       <div class="board"><b>Urbis · Lienzos Mesa 24</b><span>Hack to the Future · Córdoba Tech Week 2026</span></div>
       <div class="bar-right">
         <span class="estado" id="estado" role="status">Conectando…</span>
-        <button class="btn-modo" id="btnModo" aria-pressed="false" hidden>Editar</button>
       </div>
     </div>
     <div class="cats" id="cats" role="group" aria-label="Categorías de lienzos"></div>
@@ -338,7 +337,6 @@ td.c-ctrl { background: transparent; width: 1%; white-space: nowrap; }
   <div class="herr" id="herr">
     <p>Modo edición: hacé clic en cualquier texto para cambiarlo. Se guarda solo, para todo el equipo.</p>
     <button class="hbtn" id="btnExport">Exportar JSON</button>
-    <button class="hbtn" id="btnImport">Importar JSON</button>
   </div>
   <div id="panel"></div>
   <div id="lamina"><div class="aviso"><h2>Cargando el lienzo…</h2><p>Estamos trayendo los marcos guardados del equipo.</p></div></div>
@@ -355,7 +353,7 @@ td.c-ctrl { background: transparent; width: 1%; white-space: nowrap; }
   ];
   const ORDEN = GRUPOS.flatMap((g) => g.marcos);
   const grupoDe = (l) => GRUPOS.find((g) => g.marcos.includes(l)) || GRUPOS[0];
-  const S = { okTxt: "Guardado para el equipo", docs: {}, edit: false, canWrite: true, cur: "o2", seeded: false, loaded: false, dirty: {}, timers: {}, chains: {}, pendingRemote: {}, db: null, col: null, saving: 0 };
+  const S = { okTxt: "Guardado para el equipo", docs: {}, edit: false, canWrite: false, cur: "o2", seeded: false, loaded: false, dirty: {}, timers: {}, chains: {}, pendingRemote: {}, db: null, col: null, saving: 0 };
   const $ = (id) => document.getElementById(id);
   function h(tag, props, ...kids) {
     const el = document.createElement(tag);
@@ -626,16 +624,14 @@ td.c-ctrl { background: transparent; width: 1%; white-space: nowrap; }
     host.textContent = "";
     if (!doc) {
       host.append(h("div", { class: "aviso" }, h("h2", null, "Este marco todavía está vacío"),
-        h("p", null, "No hay contenido guardado para este marco. Podés importar un respaldo JSON."),
-        S.canWrite && S.db ? h("button", { class: "hbtn primary", onclick: abrirImport }, "Importar JSON") : null));
+        h("p", null, "No hay contenido guardado para este marco.")));
       return;
     }
     const a = { l };
     const frame = h("article", { class: "frame lay-" + (doc.layout || "base"), "aria-labelledby": "ft" },
       h("header", { class: "f-head" },
         h("h1", { class: "f-title", id: "ft" }, h("span", { class: "num" }, (doc.num || "") + " -"), ed("span", Object.assign({ f: "titulo" }, a), doc.titulo, "Título del marco")),
-        (S.edit || doc.tiempo) ? h("span", { class: "timer" }, icon("timer"), ed("span", Object.assign({ f: "tiempo" }, a), doc.tiempo, "Tiempo en equipo…")) : null,
-        doc.foto ? h("a", { class: "foto", href: doc.foto, target: "_blank", rel: "noopener" }, "Ver foto del papel del 12/11 ↗") : null),
+        (S.edit || doc.tiempo) ? h("span", { class: "timer" }, icon("timer"), ed("span", Object.assign({ f: "tiempo" }, a), doc.tiempo, "Tiempo en equipo…")) : null),
       (S.edit || doc.indicaciones) ? h("div", { class: "f-sub" }, h("details", { class: "indic", open: S.edit ? true : null },
         h("summary", null, icon("lupa"), "Ver indicaciones"),
         h("div", { class: "txt" }, ed("div", Object.assign({ f: "indicaciones" }, a), doc.indicaciones, "Indicaciones del marco")))) : null);
@@ -663,14 +659,12 @@ td.c-ctrl { background: transparent; width: 1%; white-space: nowrap; }
 
   function setEdit(on) {
     flushAll(); S.edit = !!on;
-    const b = $("btnModo"); b.textContent = S.edit ? "Ver" : "Editar"; b.setAttribute("aria-pressed", S.edit ? "true" : "false");
     $("main").classList.toggle("editing", S.edit); $("main").classList.toggle("vista", !S.edit);
     if (!S.edit) $("panel").textContent = "";
     try { sessionStorage.setItem("lienzo-edit", S.edit ? "1" : ""); } catch (e) {}
     renderLamina();
   }
-  $("btnModo").addEventListener("click", () => setEdit(!S.edit));
-  function applyWriteAccess() { $("btnModo").hidden = !(S.canWrite && S.db); if (!S.canWrite) { if (S.edit) setEdit(false); setEstado("Solo lectura", ""); } }
+  function applyWriteAccess() { if (!S.canWrite) { if (S.edit) setEdit(false); setEstado("Solo lectura", ""); } }
 
   function exportData() {
     const marcos = {}; ORDEN.forEach((l) => { if (S.docs[l]) marcos[l] = S.docs[l]; });
@@ -715,7 +709,6 @@ td.c-ctrl { background: transparent; width: 1%; white-space: nowrap; }
       h("div", { class: "row" }, h("button", { class: "hbtn", onclick: revisar }, "Revisar"), h("button", { class: "hbtn", onclick: () => { p.textContent = ""; } }, "Cerrar")), err, confirmBox));
   }
   $("btnExport").addEventListener("click", exportar);
-  $("btnImport").addEventListener("click", abrirImport);
 
   const fromHash = () => { const k = (location.hash || "").slice(1); return ORDEN.includes(k) ? k : null; };
   S.cur = fromHash() || "o2";
@@ -1060,7 +1053,6 @@ td.c-ctrl { background: transparent; width: 1%; white-space: nowrap; }
     try { db = window.claude && await claude.use("db"); } catch (e) { db = null; }
     if (!db) { db = localDb(); S.okTxt = "Guardado en este navegador"; }
     S.db = db; S.col = db.collection("marcos");
-    if (window.claude) try { const u = await claude.use("user"); const c = u ? await u.can("data.write") : null; S.canWrite = c !== false; } catch (e) {}
     applyWriteAccess();
     try { if (S.canWrite && sessionStorage.getItem("lienzo-edit") === "1") setEdit(true); } catch (e) {}
     const timer = setTimeout(() => { if (!S.loaded) setEstado("Sin conexión al guardado", "err"); }, 10000);
