@@ -15,7 +15,7 @@
 
 | Persona | En qué está | Hasta cuándo | Bloqueado por |
 |---|---|---|---|
-| Samo | README reescrito sobre Urbis y auditoría de inconsistencias (12/11 22:45): docs de producto, proceso.md (H9–H11, aprendimos y falta validar), AGENTS.md y los 16 lienzos del [mural](proceso/mural-mesa24.html) al día. Sigue: decidir con Diego el pixelado; `architecture/init` integrada en `codex/mapa-ux` el 13/11 | Checkpoint de la tarde | Dueños de nodo (en persona) |
+| Samo | Deploy en Vercel (24/11): lienzo y decision log en la landing, menú «Documentación» y smoke check en GitHub Actions. Antes: README reescrito sobre Urbis y auditoría de inconsistencias (12/11 22:45): docs de producto, proceso.md (H9–H11, aprendimos y falta validar), AGENTS.md y los 16 lienzos del [mural](proceso/mural-mesa24.html) al día. Sigue: decidir con Diego el pixelado; `architecture/init` integrada en `codex/mapa-ux` el 13/11 | Checkpoint de la tarde | Dueños de nodo (en persona) |
 | Lauti | [Guía de interfaz e identidad](../guia-interfaz-identidad.md) para iterar landing y MVP, junto con Diego; flujo y pendientes diferenciados | Revisión de landing/MVP con Juani y Samo | Criterios de gravedad, domos y contratos por alinear |
 | Diego | [Guía de interfaz e identidad](../guia-interfaz-identidad.md) para iterar landing y MVP, junto con Lauti; estado del prototipo documentado | Revisión de landing/MVP con Juani y Samo | Criterios de gravedad, domos y contratos por alinear |
 | Juani | Logo en landing, mapa, pestaña, documentación y deck. Landing con clips a 1,5×, mapa negro con calor, tarjetas de auditoría e Impacto. Compilación y recorrido principal verificados en Edge | Revisión de UX con el equipo | Falta comprobar visualmente la exclusión de incidencias resueltas del calor |
@@ -38,6 +38,8 @@ Se cierran en el kickoff o en el checkpoint indicado. Al cerrarlas, pasan al dec
 - [x] Qué significa "3+3": 3 presentan en la mesa y 3 visitan otra mesa (lienzo 08); el registro va en el formulario oficial (QR)
 
 ## Avisos
+
+- 24/11 · Samo · PR de deploy: `frontend/public/` suma `mural-mesa24.html` y `decision-log.html`, y el header de la landing suma «Documentación». Entran en el mismo commit cambios sin commitear de otros dueños: `CONTEXTO-ITERACION-1.md`, `guia-interfaz-identidad.md`, `harness/contratos.md`, `harness/marca.md` y el borrado de `Sin título.base` · a todo el equipo
 
 - 13/11 · Juani · `main` integra UX, frontend y arquitectura. El deck conserva los últimos cambios de Oli y el logo vigente. Simulación y filtros plegables verificados en Edge.
 

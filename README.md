@@ -192,6 +192,12 @@ Para compilar:
 npm run build
 ```
 
+Para el smoke check del deploy (lo mismo que corre el GitHub Action), después de compilar:
+
+```bash
+node scripts/smoke.mjs
+```
+
 ### Cómo verificar que funciona
 
 1. Vite muestra una URL local (`http://127.0.0.1:5173` por defecto): la landing reproduce los clips de detección.
@@ -223,6 +229,7 @@ No hay API: el prototipo lee datos simulados locales. La arquitectura en revisi�
 ```text
 .
 ├── README.md
+├── .github/workflows/smoke.yml  Smoke check del deploy (GitHub Actions)
 ├── AGENTS.md                    Reglas para personas y agentes (fuente única)
 ├── CLAUDE.md                    Importa AGENTS.md para Claude Code
 ├── CONTEXTO-ITERACION-1.md       Registro histórico de la primera iteración
@@ -230,8 +237,8 @@ No hay API: el prototipo lee datos simulados locales. La arquitectura en revisi�
 ├── guia-interfaz-identidad.md   Contenido de la landing, vistas del MVP e identidad
 │
 ├── frontend/                    Prototipo React + Vite + MapLibre
-│   ├── public/                  Logo, clips de detección y fotos ilustrativas de tickets
-│   ├── scripts/                 Generación histórica de rutas OSRM (sin uso en la UI actual)
+│   ├── public/                  Logo, clips, fotos ilustrativas y HTML de lienzo y decision log
+│   ├── scripts/                 Generación histórica de rutas OSRM (sin uso en la UI actual) y smoke.mjs
 │   └── src/                     App, mapa, impacto (Impact.tsx), tickets y datos simulados
 │       └── assets/ticket-photos/  Fotos extra por tipo de incidencia (una carpeta por tipo)
 │

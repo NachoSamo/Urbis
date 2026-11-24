@@ -98,6 +98,22 @@ function Landing() {
   const film = useRef<HTMLVideoElement>(null)
   const system = useRef<HTMLElement>(null)
   const explainer = useRef<HTMLElement>(null)
+  const top = useRef<HTMLElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [docsOpen, setDocsOpen] = useState(false)
+  const closeMenus = () => { setMenuOpen(false); setDocsOpen(false) }
+
+  useEffect(() => {
+    if (!menuOpen && !docsOpen) return
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') closeMenus() }
+    const onPointer = (event: PointerEvent) => { if (!top.current?.contains(event.target as Node)) closeMenus() }
+    addEventListener('keydown', onKey)
+    addEventListener('pointerdown', onPointer)
+    return () => {
+      removeEventListener('keydown', onKey)
+      removeEventListener('pointerdown', onPointer)
+    }
+  }, [menuOpen, docsOpen])
 
   useEffect(() => {
     if (film.current) {
@@ -116,12 +132,23 @@ function Landing() {
   }
 
   return <main className="landing">
-    <header className="landing-top">
+    <header className="landing-top" ref={top}>
       <a className="brand" href="#" aria-label="Urbis, inicio"><img className="mark" src="/logo.svg" alt="" /><strong>Urbis</strong></a>
-      <nav aria-label="Navegación principal">
+      <button type="button" className="landing-menu-toggle" aria-expanded={menuOpen} aria-controls="landing-menu" onClick={() => setMenuOpen(open => !open)}>Menú</button>
+      <nav id="landing-menu" className={menuOpen ? 'open' : undefined} aria-label="Navegación principal"
+        onClick={event => {
+          if (!(event.target as Element).closest('.landing-docs-toggle, .landing-menu-toggle')) closeMenus()
+        }}>
         <button type="button" className="landing-scroll-link landing-how-link" onClick={() => scrollToSection(explainer.current)}>Cómo funciona</button>
         <button type="button" className="landing-section-link landing-scroll-link" onClick={() => scrollToSection(system.current)}>Prototipo</button>
         <a className="landing-ghost" href="#impacto">Impacto</a>
+        <div className="landing-docs">
+          <button type="button" className="landing-docs-toggle landing-scroll-link" aria-expanded={docsOpen} aria-controls="landing-docs-list" onClick={() => setDocsOpen(open => !open)}>Documentación</button>
+          <div id="landing-docs-list" className="landing-docs-list" hidden={!docsOpen}>
+            <a href="/mural-mesa24.html">Lienzos</a>
+            <a href="/decision-log.html">Decision log</a>
+          </div>
+        </div>
         <a className="landing-cta" href="#mapa">Abrir mapa</a>
       </nav>
     </header>
