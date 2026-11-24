@@ -16,7 +16,7 @@ Se decide en el kickoff según el tipo de prototipo. Registrar en el decision lo
 - **Datos:**
 - **LLM:**
 - **Hardware:**
-- **Deploy / cómo se muestra:**
+- **Deploy / cómo se muestra:** Vercel, root `frontend/`, build `npm run build`, salida `dist/`. La landing enlaza a `/mural-mesa24.html` y `/decision-log.html` (HTML estáticos en `frontend/public/`). Smoke check en `.github/workflows/smoke.yml`.
 
 ## Nodos y dueños
 
