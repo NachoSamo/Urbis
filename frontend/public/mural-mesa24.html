@@ -1,0 +1,1084 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lienzo Mesa 24</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Kalam:wght@700&display=swap">
+<style>
+/* Layout: un lienzo con marcos numerados (1 a 8) como un tablero colaborativo; cada pestaña enfoca un marco */
+:root {
+  --canvas: #f3f4f7;
+  --dot: #d6d9e1;
+  --frame: #ffffff;
+  --frame-line: #1d1e22;
+  --ink: #1d1e22;
+  --ink-soft: #5b5f6b;
+  --line: #dfe2e8;
+  --accent: #e3245c;
+  --accent-soft: #fde4ec;
+  --bar: #ffffff;
+  --focus: #2f6bff;
+  --red: #c8102e;
+  --pi-ink: #1d1e22;
+  --pi-amarillo: #fff08a;
+  --pi-verde: #bff0ad;
+  --pi-rosa: #ffc7de;
+  --pi-celeste: #c2e4ff;
+  --pi-naranja: #ffc98f;
+  --pi-lila: #ddd1ff;
+  --pi-blanco: #ffffff;
+  --tag-res: #1f7a4d; --tag-mov: #2357c6; --tag-dat: #7a3fb5; --tag-otro: #5b5f6b;
+  --shadow: 0 1px 1px rgba(0,0,0,.08), 0 4px 10px -4px rgba(0,0,0,.25);
+  --f-title: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-marker: "Kalam", "Segoe Print", "Comic Sans MS", cursive;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas: #14161b; --dot: #262a33; --frame: #1d2027; --frame-line: #e6e8ee; --ink: #eceef3; --ink-soft: #a5aab8;
+    --line: #313641; --accent: #ff5c86; --accent-soft: #3a1d29; --bar: #1d2027; --focus: #8fb0ff; --red: #ff5a6e;
+    --pi-amarillo: #efe07a; --pi-verde: #a9dc98; --pi-rosa: #ecb3cb; --pi-celeste: #a9cdec; --pi-naranja: #eab37c; --pi-lila: #c5b8ee; --pi-blanco: #e7e9ee;
+    --tag-res: #2a9a63; --tag-mov: #4a7ae0; --tag-dat: #9a62d4; --tag-otro: #6d7280;
+    --shadow: 0 1px 1px rgba(0,0,0,.4), 0 6px 14px -6px rgba(0,0,0,.8);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --canvas: #14161b; --dot: #262a33; --frame: #1d2027; --frame-line: #e6e8ee; --ink: #eceef3; --ink-soft: #a5aab8;
+  --line: #313641; --accent: #ff5c86; --accent-soft: #3a1d29; --bar: #1d2027; --focus: #8fb0ff; --red: #ff5a6e;
+  --pi-amarillo: #efe07a; --pi-verde: #a9dc98; --pi-rosa: #ecb3cb; --pi-celeste: #a9cdec; --pi-naranja: #eab37c; --pi-lila: #c5b8ee; --pi-blanco: #e7e9ee;
+  --tag-res: #2a9a63; --tag-mov: #4a7ae0; --tag-dat: #9a62d4; --tag-otro: #6d7280;
+  --shadow: 0 1px 1px rgba(0,0,0,.4), 0 6px 14px -6px rgba(0,0,0,.8);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--dot) 1.1px, transparent 1.3px);
+  background-size: 20px 20px;
+  color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--canvas); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Barra superior flotante */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; padding-block: 12px 6px; }
+.bar { background: var(--bar); border-radius: 12px; box-shadow: var(--shadow); padding: 8px 10px 8px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.logo { width: 26px; height: 26px; flex: 0 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.logo i { border-radius: 3px 3px 0 0; }
+.logo i:nth-child(1) { background: #f04b3f; } .logo i:nth-child(2) { background: #2f6bff; } .logo i:nth-child(3) { background: #f7a531; }
+.board { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.board b { font-family: var(--f-title); font-size: 15px; font-weight: 800; }
+.board span { font-size: 12px; color: var(--ink-soft); }
+.bar-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.estado { font-size: 12px; color: var(--ink-soft); white-space: nowrap; }
+.estado[data-k="err"] { color: var(--red); font-weight: 700; }
+.estado[data-k="ok"]::before { content: "● "; color: #20a35a; }
+.btn-modo { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 14px; font-weight: 700; font-size: 13px; }
+.btn-modo[aria-pressed="true"] { background: var(--ink); color: var(--frame); }
+.outline { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 8px; padding-bottom: 2px; }
+.outline::-webkit-scrollbar { display: none; }
+.ol-item { flex: 0 0 auto; display: flex; align-items: center; gap: 7px; background: var(--bar); border: 1.5px solid transparent; border-radius: 999px; padding: 5px 12px 5px 5px; font-size: 13px; font-weight: 600; box-shadow: var(--shadow); }
+.ol-item .n { background: var(--canvas); border-radius: 999px; min-width: 26px; height: 26px; display: grid; place-items: center; font-family: var(--f-title); font-weight: 800; font-size: 12px; padding: 0 6px; }
+.ol-item[aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
+.ol-item[aria-selected="true"] .n { background: var(--accent); color: #fff; }
+.cats { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.cat { background: var(--bar); color: var(--ink); border: 1.5px solid var(--frame-line); border-radius: 8px; padding: 5px 12px; font-weight: 700; font-size: 13px; box-shadow: var(--shadow); }
+.cat[aria-pressed="true"] { background: var(--frame-line); color: var(--frame); }
+.cat .c { margin-left: 6px; font-weight: 600; opacity: .65; }
+.foto { font-size: 13.5px; font-weight: 600; color: var(--accent); }
+
+main { padding-block: 14px 60px; }
+
+/* Marco */
+.frame { background: var(--frame); border: 2px solid var(--frame-line); padding: clamp(16px, 3vw, 34px); }
+.f-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-bottom: 8px; }
+.f-title { font-family: var(--f-title); font-weight: 800; font-size: clamp(24px, 3.6vw, 38px); line-height: 1.1; margin: 0; text-wrap: balance; display: flex; gap: .35em; align-items: baseline; min-width: 0; }
+.f-title .num { flex: 0 0 auto; }
+.f-title .ed { min-width: 0; }
+.timer { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); }
+.timer svg { width: 26px; height: 26px; flex: 0 0 auto; }
+.f-sub { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: flex-start; margin-bottom: 22px; }
+.indic { flex: 1 1 320px; min-width: 0; }
+.indic summary { list-style: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; color: var(--ink); }
+.indic summary::-webkit-details-marker { display: none; }
+.indic summary svg { width: 24px; height: 24px; }
+.indic .txt { margin-top: 8px; padding: 12px 14px; background: var(--canvas); border-left: 4px solid var(--accent); font-size: 14px; color: var(--ink-soft); max-width: 75ch; white-space: pre-wrap; }
+.ico { stroke: var(--accent); fill: none; stroke-width: 2.4; stroke-linecap: round; }
+.ico-f { fill: var(--accent); }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 28px; }
+.sec { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.sec.full { grid-column: 1 / -1; }
+.sec-h { margin: 0; display: flex; align-items: center; gap: 8px; font-family: var(--f-title); font-weight: 800; font-size: 16px; }
+.sec-h .ed { min-width: 0; }
+.consigna { margin: -6px 0 0; font-size: 13px; color: var(--ink-soft); white-space: pre-wrap; max-width: 70ch; }
+.vacio { border: 2px dashed var(--line); border-radius: 6px; padding: 12px 14px; color: var(--ink-soft); font-size: 14px; }
+
+/* Post-its */
+.notes { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.postit { position: relative; width: 170px; max-width: 100%; min-height: 104px; padding: 10px 11px; background: var(--pi-amarillo); color: var(--pi-ink); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 5px; }
+.postit .txt { font-size: 14px; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
+.postit .num { font-family: var(--f-title); font-weight: 800; font-size: 12px; opacity: .55; }
+.postit .nota { font-size: 11.5px; line-height: 1.3; opacity: .75; font-style: italic; white-space: pre-wrap; }
+.c-amarillo { background: var(--pi-amarillo); } .c-verde { background: var(--pi-verde); } .c-rosa { background: var(--pi-rosa); }
+.c-celeste { background: var(--pi-celeste); } .c-naranja { background: var(--pi-naranja); } .c-lila { background: var(--pi-lila); }
+.c-blanco { background: var(--pi-blanco); outline: 1px solid var(--line); outline-offset: -1px; }
+.postit.star { outline: 3px solid var(--accent); outline-offset: 2px; }
+.warn { display: inline-flex; align-self: flex-start; font-size: 11px; font-weight: 700; background: rgba(255,255,255,.7); color: #8a3b00; border: 1px solid #e0a35a; border-radius: 3px; padding: 0 5px; }
+.tag { align-self: flex-start; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #fff; background: var(--tag-otro); border-radius: 3px; padding: 1px 6px; }
+.tag[data-t="residuos"] { background: var(--tag-res); } .tag[data-t="movilidad"] { background: var(--tag-mov); } .tag[data-t="datos"] { background: var(--tag-dat); }
+
+/* Pares (pregunta → respuesta) */
+.pares { display: grid; gap: 10px; }
+.par-head, .par { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1.4fr) auto; gap: 8px; align-items: stretch; }
+.par-head { font-size: 12px; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .05em; }
+.par-head span:nth-child(2) { grid-column: 3; }
+.par .a, .par .b { padding: 10px 12px; box-shadow: var(--shadow); color: var(--pi-ink); font-size: 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.par .a { font-weight: 600; }
+.par .b .ed, .par .a .ed { white-space: pre-wrap; }
+.par .flecha { display: grid; place-items: center; color: var(--ink-soft); font-size: 18px; }
+.par .inline-ctrls { align-self: center; }
+
+/* Votos */
+.votos { display: grid; gap: 10px; }
+.voto { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; background: var(--pi-rosa); color: var(--pi-ink); box-shadow: var(--shadow); }
+.voto .ed { white-space: pre-wrap; font-size: 14.5px; }
+.dots { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--pi-ink); background: transparent; padding: 0; }
+.dot.on { background: var(--red); border-color: var(--red); }
+.vista .dot { cursor: default; }
+.dots .cnt { font-size: 12px; margin-left: 6px; font-variant-numeric: tabular-nums; }
+
+/* Texto, destacado, chips, reglas, nota */
+.texto .ed { display: block; white-space: pre-wrap; font-size: 15.5px; border: 1.5px dashed var(--line); border-radius: 6px; padding: 10px 12px; min-height: 52px; }
+.destacado { border: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; font-family: var(--f-title); font-weight: 800; font-size: 19px; line-height: 1.3; background: var(--frame); }
+.destacado .ed { display: block; white-space: pre-wrap; min-height: 1.3em; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { display: flex; flex-direction: column; gap: 2px; border-bottom: 2px solid var(--frame-line); padding: 4px 4px 6px; min-width: 150px; }
+.chip .k { font-size: 12px; color: var(--ink-soft); }
+.chip .v { font-family: var(--f-title); font-weight: 800; font-size: 20px; line-height: 1.15; }
+.chip .nota { font-size: 11.5px; color: var(--ink-soft); font-style: italic; }
+.reglas { list-style: none; margin: 0; padding: 12px 14px; background: var(--pi-rosa); color: var(--pi-ink); box-shadow: var(--shadow); display: grid; gap: 6px; font-size: 14px; }
+.reglas li { display: flex; gap: 8px; align-items: baseline; }
+.reglas li::before { content: "•"; font-weight: 900; }
+.reglas li .ed { flex: 1; min-width: 0; }
+.nota-pie { font-size: 13.5px; color: var(--ink-soft); display: flex; gap: 8px; align-items: baseline; }
+.nota-pie .ed { flex: 1; }
+.marker { font-family: var(--f-marker); font-weight: 700; font-size: 18px; color: var(--ink); background: linear-gradient(transparent 55%, var(--pi-lila) 55%); padding: 0 4px; align-self: flex-start; }
+
+/* Pasos */
+.pasos { list-style: none; margin: 0; padding: 0; display: grid; counter-reset: paso; gap: 10px; }
+.pasos li { counter-increment: paso; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; }
+.pasos li::before { content: counter(paso); width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-family: var(--f-title); font-weight: 800; }
+.pasos .cuerpo { padding-top: 6px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pasos .ed { white-space: pre-wrap; }
+
+/* Tabla */
+.tabla-wrap { overflow-x: auto; }
+table { border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 620px; font-size: 13.5px; }
+th { background: var(--frame-line); color: var(--frame); font-family: var(--f-title); font-weight: 800; padding: 9px 10px; text-align: left; }
+td { padding: 9px 10px; background: var(--pi-naranja); color: var(--pi-ink); vertical-align: top; }
+td.rowh { background: var(--frame-line); color: var(--frame); font-weight: 700; }
+td.vacia { background: var(--canvas); color: var(--ink); outline: 1.5px dashed var(--line); outline-offset: -2px; }
+td.c-ctrl { background: transparent; width: 1%; white-space: nowrap; }
+
+/* Preguntas */
+.qa { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.qa-item { background: var(--pi-amarillo); color: var(--pi-ink); box-shadow: var(--shadow); padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.qa-item .q { font-weight: 700; }
+.qa-item .a { font-size: 13.5px; white-space: pre-wrap; }
+
+/* Círculos rojos (comentarios) */
+.circulos { display: flex; flex-wrap: wrap; gap: 12px; }
+.circ { width: 150px; aspect-ratio: 1; max-width: 100%; border-radius: 50%; background: var(--red); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; gap: 4px; font-size: 12px; line-height: 1.25; box-shadow: var(--shadow); }
+.circ .q { font-weight: 800; font-size: 13px; }
+.circ .ed { white-space: pre-wrap; }
+.circ .inline-ctrls .ctrl { background: rgba(255,255,255,.85); color: #1d1e22; }
+
+
+/* Controles de edición */
+.ctrls, .inline-ctrls { display: none; gap: 4px; }
+.editing .ctrls { display: flex; margin-top: auto; padding-top: 4px; }
+.editing .inline-ctrls { display: inline-flex; }
+.ctrl { border: 1px solid rgba(0,0,0,.2); background: rgba(255,255,255,.65); color: #1d1e22; border-radius: 4px; font-size: 12px; padding: 1px 7px; line-height: 1.4; }
+.ctrl[aria-pressed="true"] { background: #1d1e22; color: #fff; }
+.ctrl.del { margin-left: auto; }
+.add { display: none; align-self: flex-start; border: 2px dashed var(--line); background: transparent; color: var(--ink-soft); border-radius: 6px; padding: 7px 12px; font-weight: 600; font-size: 13px; }
+.add:hover { border-color: var(--accent); color: var(--accent); }
+.editing .add { display: inline-block; }
+.notes .add { width: 170px; min-height: 104px; }
+.ed { outline: none; border-radius: 3px; }
+.editing .ed { cursor: text; box-shadow: inset 0 -1px 0 rgba(47,107,255,.4); }
+.editing .ed:hover { background: rgba(47,107,255,.08); }
+.editing .ed:focus { background: rgba(47,107,255,.12); box-shadow: inset 0 0 0 2px var(--focus); }
+.ed:empty::before { content: attr(data-ph); opacity: .55; font-style: italic; font-weight: 400; font-family: var(--f-body); font-size: 13.5px; pointer-events: none; }
+.vista .ed.opt:empty { display: none; }
+
+/* Layout Team Canvas */
+.lay-team .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "equipo equipo equipo" "objetivos proposito funciones" "valores proposito reglas"; }
+.lay-team [data-s="equipo"] { grid-area: equipo; } .lay-team [data-s="objetivos"] { grid-area: objetivos; }
+.lay-team [data-s="funciones"] { grid-area: funciones; } .lay-team [data-s="valores"] { grid-area: valores; }
+.lay-team [data-s="reglas"] { grid-area: reglas; }
+.lay-team [data-s="proposito"] { grid-area: proposito; align-self: center; border: 2.5px solid var(--frame-line); border-radius: 50% 50% 46% 46% / 42% 42% 58% 58%; padding: 34px 22px; text-align: center; align-items: center; }
+.lay-team [data-s="proposito"] .notes { justify-content: center; }
+.lay-team .sec:not([data-s="equipo"]):not([data-s="proposito"]) { border: 1.5px solid var(--line); padding: 12px; }
+
+/* Layout Business Model Canvas */
+.lay-bmc .grid { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0; border: 2px solid var(--frame-line);
+  grid-template-areas:
+    "socios socios actividades actividades propuesta propuesta relacion relacion segmentos segmentos"
+    "socios socios recursos recursos propuesta propuesta canales canales segmentos segmentos"
+    "costos costos costos costos costos ingresos ingresos ingresos ingresos ingresos"; }
+.lay-bmc .sec { border: 1px solid var(--frame-line); padding: 10px; min-height: 180px; }
+.lay-bmc .postit, .lay-bmc .notes .add { width: 100%; min-height: 0; }
+.lay-bmc [data-s="socios"] { grid-area: socios; } .lay-bmc [data-s="actividades"] { grid-area: actividades; } .lay-bmc [data-s="recursos"] { grid-area: recursos; }
+.lay-bmc [data-s="propuesta"] { grid-area: propuesta; } .lay-bmc [data-s="relacion"] { grid-area: relacion; } .lay-bmc [data-s="canales"] { grid-area: canales; }
+.lay-bmc [data-s="segmentos"] { grid-area: segmentos; } .lay-bmc [data-s="costos"] { grid-area: costos; } .lay-bmc [data-s="ingresos"] { grid-area: ingresos; }
+.lay-bmc .sec-h { font-size: 14px; }
+
+/* Layout Value Proposition Canvas */
+.lay-vpc .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 34px;
+  grid-template-areas: "productos creadores alegrias trabajos" "productos aliviadores frustraciones trabajos" "cadena cadena cadena cadena"; }
+.lay-vpc .sec { padding: 12px; }
+.lay-vpc .postit, .lay-vpc .notes .add { width: 100%; min-height: 0; }
+.lay-vpc [data-s="productos"] { grid-area: productos; border: 2.5px solid var(--frame-line); border-right-width: 1px; }
+.lay-vpc [data-s="creadores"] { grid-area: creadores; border: 2.5px solid var(--frame-line); border-left: 0; border-bottom-width: 1px; }
+.lay-vpc [data-s="aliviadores"] { grid-area: aliviadores; border: 2.5px solid var(--frame-line); border-left: 0; border-top: 0; }
+.lay-vpc [data-s="alegrias"] { grid-area: alegrias; border: 2.5px solid var(--frame-line); border-right: 0; border-bottom-width: 1px; border-radius: 160px 0 0 0; padding-left: 26px; }
+.lay-vpc [data-s="frustraciones"] { grid-area: frustraciones; border: 2.5px solid var(--frame-line); border-right: 0; border-top: 0; border-radius: 0 0 0 160px; padding-left: 26px; }
+.lay-vpc [data-s="trabajos"] { grid-area: trabajos; border: 2.5px solid var(--frame-line); border-left-width: 1px; border-radius: 0 160px 160px 0; padding-right: 30px; }
+.lay-vpc [data-s="cadena"] { grid-area: cadena; margin-top: 28px; padding: 0; }
+.vpc-labels { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; margin-bottom: 8px; font-family: var(--f-marker); font-weight: 700; font-size: 18px; }
+
+/* Anillos (Mapa de actores) */
+.ring { border: 2.5px solid var(--frame-line); border-radius: 50%; padding: clamp(40px, 6vw, 84px) 6%; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; min-width: 0; }
+.ring > .notes { justify-content: center; max-width: 66%; }
+.ring.r-problema .postit { width: 280px; }
+.ring .postit, .ring .notes .add { width: 150px; min-height: 80px; text-align: left; }
+.ring-k { font-family: var(--f-title); font-weight: 800; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; }
+.r-afectados { width: 82%; border-color: var(--tag-mov); }
+.r-problema { border-color: var(--accent); background: var(--accent-soft); }
+
+/* Layout Mapa de empatía */
+.lay-empatia .grid { grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: "quien quien quien" "dice persona piensa" "hace dolores siente" "hace necesidades siente"; }
+.lay-empatia [data-s="quien"] { grid-area: quien; } .lay-empatia [data-s="dice"] { grid-area: dice; } .lay-empatia [data-s="piensa"] { grid-area: piensa; }
+.lay-empatia [data-s="hace"] { grid-area: hace; } .lay-empatia [data-s="siente"] { grid-area: siente; }
+.lay-empatia [data-s="dolores"] { grid-area: dolores; } .lay-empatia [data-s="necesidades"] { grid-area: necesidades; }
+.lay-empatia [data-s="persona"] { grid-area: persona; align-self: center; aspect-ratio: 1; border: 2.5px solid var(--frame-line); border-radius: 50%; padding: 28px; justify-content: center; align-items: center; text-align: center; }
+.lay-empatia [data-s="persona"] .notes { justify-content: center; }
+.lay-empatia :is([data-s="dice"], [data-s="piensa"], [data-s="hace"], [data-s="siente"], [data-s="dolores"], [data-s="necesidades"]) { border: 1.5px solid var(--line); border-radius: 10px; padding: 12px; }
+.lay-empatia :is([data-s="dice"], [data-s="piensa"], [data-s="hace"], [data-s="siente"], [data-s="dolores"], [data-s="necesidades"], [data-s="persona"]) :is(.postit, .notes .add) { width: 100%; min-height: 0; }
+
+/* Pie */
+.f-pie { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; padding-top: 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.nav-btn { background: transparent; border: 1.5px solid var(--frame-line); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 13.5px; }
+.nav-btn.next { background: var(--frame-line); color: var(--frame); margin-left: auto; }
+
+/* Herramientas */
+.herr { display: none; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; background: var(--bar); box-shadow: var(--shadow); font-size: 13px; }
+.editing .herr { display: flex; }
+.herr p { margin: 0; color: var(--ink-soft); flex: 1 1 240px; }
+.hbtn { border: 1px solid var(--line); background: var(--canvas); border-radius: 8px; padding: 6px 12px; font-weight: 600; font-size: 13px; }
+.hbtn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.panel { margin-bottom: 12px; padding: 16px; border-radius: 10px; background: var(--bar); box-shadow: var(--shadow); display: grid; gap: 10px; }
+.panel h3 { margin: 0; font-family: var(--f-title); font-weight: 800; font-size: 18px; }
+.panel p { margin: 0; color: var(--ink-soft); }
+.panel textarea { width: 100%; min-height: 160px; font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--canvas); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+.panel .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.panel .err { color: var(--red); font-weight: 600; }
+.aviso { background: var(--frame); border: 2px dashed var(--line); border-radius: 8px; padding: 28px; text-align: center; color: var(--ink-soft); display: grid; gap: 12px; justify-items: center; }
+.aviso h2 { margin: 0; color: var(--ink); font-family: var(--f-title); font-weight: 800; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--frame); padding: 10px 14px; border-radius: 8px; display: flex; gap: 12px; align-items: center; font-size: 14px; z-index: 20; box-shadow: var(--shadow); max-width: calc(100% - 32px); }
+.toast button { background: transparent; border: 1px solid currentColor; color: inherit; border-radius: 5px; padding: 3px 9px; font-weight: 700; font-size: 13px; }
+.creditos { text-align: center; font-size: 12px; color: var(--ink-soft); padding-top: 10px; }
+
+@media (max-width: 820px) {
+  .grid, .lay-team .grid, .lay-bmc .grid, .lay-vpc .grid, .lay-empatia .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; gap: 18px; border: 0; }
+  .lay-team .sec, .lay-bmc .sec, .lay-vpc .sec, .lay-empatia .sec { grid-area: auto !important; min-height: 0; }
+  .lay-empatia [data-s="persona"] { aspect-ratio: auto; border-radius: 40px; padding: 18px; }
+  .ring .postit, .ring .notes .add { width: calc(50% - 5px); }
+  .lay-team [data-s="proposito"] { border-radius: 40px; padding: 18px; }
+  .lay-bmc .sec { border: 1.5px solid var(--frame-line); }
+  .lay-vpc .sec { border: 2px solid var(--frame-line) !important; border-radius: 10px !important; padding: 12px !important; }
+  .lay-vpc [data-s="cadena"] { border: 0 !important; padding: 0 !important; margin-top: 8px; }
+  .vpc-labels { display: none; }
+  .postit, .notes .add { width: calc(50% - 5px); }
+  .par-head { display: none; }
+  .par { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .par .flecha { transform: rotate(90deg); height: 18px; }
+  .board span { display: none; }
+}
+@media (max-width: 980px) {
+  .ring { border-radius: 24px; padding: 14px; }
+  .ring > .notes, .r-afectados { max-width: none; width: 100%; }
+}
+@media (max-width: 380px) { .postit, .notes .add { width: 100%; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div class="board"><b>Urbis · Lienzos Mesa 24</b><span>Hack to the Future · Córdoba Tech Week 2026</span></div>
+      <div class="bar-right">
+        <span class="estado" id="estado" role="status">Conectando…</span>
+        <button class="btn-modo" id="btnModo" aria-pressed="false" hidden>Editar</button>
+      </div>
+    </div>
+    <div class="cats" id="cats" role="group" aria-label="Categorías de lienzos"></div>
+    <nav class="outline" id="tabs" role="tablist" aria-label="Lienzos de la categoría"></nav>
+  </div>
+</header>
+
+<main class="wrap vista" id="main">
+  <div class="herr" id="herr">
+    <p>Modo edición: hacé clic en cualquier texto para cambiarlo. Se guarda solo, para todo el equipo.</p>
+    <button class="hbtn" id="btnExport">Exportar JSON</button>
+    <button class="hbtn" id="btnImport">Importar JSON</button>
+  </div>
+  <div id="panel"></div>
+  <div id="lamina"><div class="aviso"><h2>Cargando el lienzo…</h2><p>Estamos trayendo los marcos guardados del equipo.</p></div></div>
+  <p class="creditos">Lienzos sincronizados con el contexto vigente de Urbis (12/11 22:45): decision log, arquitectura de la rama architecture/init, pitch v10 y prototipo. Los oficiales reemplazan lo escrito en papel; la foto de cada uno queda enlazada.</p>
+</main>
+<div id="toastHost"></div>
+
+<script>
+(function () {
+  "use strict";
+  const GRUPOS = [
+    { titulo: "Lienzos oficiales", marcos: ["o2", "o3", "o3b", "o4", "o5", "o7", "o8"] },
+    { titulo: "Lienzos agregados", marcos: ["m1", "m2", "m3", "m4", "m5a", "m5b", "m6", "m7", "m8"] }
+  ];
+  const ORDEN = GRUPOS.flatMap((g) => g.marcos);
+  const grupoDe = (l) => GRUPOS.find((g) => g.marcos.includes(l)) || GRUPOS[0];
+  const S = { okTxt: "Guardado para el equipo", docs: {}, edit: false, canWrite: true, cur: "o2", seeded: false, loaded: false, dirty: {}, timers: {}, chains: {}, pendingRemote: {}, db: null, col: null, saving: 0 };
+  const $ = (id) => document.getElementById(id);
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    if (props) for (const k in props) {
+      const v = props[k];
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : String(c));
+    return el;
+  }
+  const uid = () => "x" + Math.random().toString(36).slice(2, 9);
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  function setEstado(txt, k) { const e = $("estado"); e.textContent = txt; e.dataset.k = k || ""; }
+  const NS = "http://www.w3.org/2000/svg";
+  function icon(kind) {
+    const s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
+    const mk = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); s.append(e); };
+    if (kind === "timer") { mk("circle", { cx: 12, cy: 14, r: 7.5, class: "ico" }); mk("path", { d: "M12 14 L15 11 M10 3.5 h4 M12 3.5 v3", class: "ico" }); }
+    else { mk("circle", { cx: 10, cy: 10, r: 6, class: "ico" }); mk("path", { d: "M14.5 14.5 L20 20", class: "ico" }); }
+    return s;
+  }
+
+  function norm(d) {
+    d = d || {};
+    d.secciones = d.secciones && typeof d.secciones === "object" ? d.secciones : {};
+    if (!Array.isArray(d.orden)) d.orden = Object.keys(d.secciones);
+    for (const k of Object.keys(d.secciones)) if (!d.orden.includes(k)) d.orden.push(k);
+    for (const k of d.orden) {
+      const s = d.secciones[k]; if (!s) continue;
+      if (!Array.isArray(s.items)) s.items = [];
+      if ((s.tipo === "texto" || s.tipo === "destacado") && !s.items.length) s.items.push({ id: uid(), t: "" });
+      if (s.tipo === "tabla") { const n = (s.cols || []).length || 3; s.items.forEach((it) => { if (!Array.isArray(it.c)) it.c = []; while (it.c.length < n) it.c.push(""); }); }
+    }
+    return d;
+  }
+
+  function ed(tag, a, value, ph, cls) {
+    const el = h(tag, {
+      class: "ed " + (cls || ""), "data-l": a.l, "data-s": a.s || "", "data-i": a.i || "", "data-f": a.f,
+      "data-ph": ph || "Escribí acá…", contenteditable: S.edit ? "true" : null, spellcheck: S.edit ? "true" : null,
+      role: S.edit ? "textbox" : null, "aria-label": S.edit ? (ph || "Texto editable") : null
+    });
+    el.textContent = value || "";
+    return el;
+  }
+  const findItem = (l, s, i) => { const sec = S.docs[l] && S.docs[l].secciones[s]; return sec ? sec.items.find((x) => x.id === i) : null; };
+  function onInput(e) {
+    const el = e.target.closest && e.target.closest(".ed");
+    if (!el || !S.edit) return;
+    let txt = el.innerText.replace(/\n$/, "");
+    if (!txt.trim()) { txt = ""; if (el.innerHTML !== "") el.innerHTML = ""; }
+    const { l, s, i, f } = el.dataset;
+    const doc = S.docs[l]; if (!doc) return;
+    if (!s) { doc[f] = txt; markDirty(l, null, f); }
+    else if (!i) { const m = /^col(\d+)$/.exec(f); if (m) doc.secciones[s].cols[+m[1]] = txt; else doc.secciones[s][f] = txt; markDirty(l, s); }
+    else { const it = findItem(l, s, i); if (!it) return; const m = /^c(\d+)$/.exec(f); if (m) it.c[+m[1]] = txt; else it[f] = txt; markDirty(l, s); }
+    scheduleSave(l, 900);
+  }
+  function markDirty(l, s, top) { const d = S.dirty[l] || (S.dirty[l] = { secs: new Set(), top: new Set() }); if (s) d.secs.add(s); if (top) d.top.add(top); }
+  function scheduleSave(l, ms) { setEstado("Guardando…", "busy"); clearTimeout(S.timers[l]); S.timers[l] = setTimeout(() => flush(l), ms); }
+  function flush(l) {
+    const d = S.dirty[l]; if (!d || (!d.secs.size && !d.top.size)) return Promise.resolve();
+    delete S.dirty[l];
+    const doc = S.docs[l], patch = {};
+    d.top.forEach((f) => { patch[f] = doc[f]; });
+    if (d.secs.size) { patch.secciones = {}; d.secs.forEach((s) => { if (doc.secciones[s]) patch.secciones[s] = clone(doc.secciones[s]); }); }
+    S.saving++;
+    const run = async () => {
+      const ref = S.col.doc(l);
+      try {
+        try { await ref.update(patch); } catch (e) { if (e && e.code === "invalid_argument") await ref.set(clone(doc)); else throw e; }
+        setEstado(S.okTxt, "ok");
+      } catch (e) {
+        if (e && e.code === "unavailable") {
+          await new Promise((r) => setTimeout(r, 600 + Math.random() * 900));
+          try { await ref.update(patch); setEstado(S.okTxt, "ok"); return; } catch (e2) { e = e2; }
+        }
+        d.secs.forEach((s) => markDirty(l, s)); d.top.forEach((f) => markDirty(l, null, f));
+        setEstado(e && e.code === "quota_exceeded" ? "Sin espacio para guardar" : "No se pudo guardar", "err");
+        if (e && e.code === "invalid_argument") { S.canWrite = false; applyWriteAccess(); }
+      } finally { S.saving--; maybeApplyPending(l); }
+    };
+    S.chains[l] = (S.chains[l] || Promise.resolve()).then(run, run);
+    return S.chains[l];
+  }
+  const flushAll = () => Promise.all(Object.keys(S.dirty).map(flush));
+  function editingInside(l) { const a = document.activeElement; return !!(a && a.classList && a.classList.contains("ed") && a.dataset.l === l); }
+  function maybeApplyPending(l) {
+    if (!S.pendingRemote[l] || editingInside(l) || S.dirty[l] || S.saving) return;
+    S.docs[l] = norm(S.pendingRemote[l]); delete S.pendingRemote[l];
+    if (l === S.cur) renderLamina(); renderTabs();
+  }
+  document.addEventListener("focusout", (e) => {
+    const el = e.target.closest && e.target.closest(".ed"); if (!el) return;
+    const l = el.dataset.l;
+    if (S.dirty[l]) { clearTimeout(S.timers[l]); flush(l); }
+    setTimeout(() => maybeApplyPending(l), 300);
+  });
+  document.addEventListener("input", onInput);
+  document.addEventListener("paste", (e) => {
+    const el = e.target.closest && e.target.closest(".ed"); if (!el || !S.edit) return;
+    e.preventDefault();
+    const t = (e.clipboardData || window.clipboardData).getData("text/plain");
+    if (!document.execCommand("insertText", false, t)) { el.textContent += t; onInput({ target: el }); }
+  });
+  function cambio(l, s, fn) { fn(S.docs[l].secciones[s]); markDirty(l, s); renderLamina(); scheduleSave(l, 250); }
+
+  let undoT = null;
+  function borrar(l, s, i) {
+    const sec = S.docs[l].secciones[s];
+    const idx = sec.items.findIndex((x) => x.id === i); if (idx < 0) return;
+    const [it] = sec.items.splice(idx, 1);
+    markDirty(l, s); renderLamina(); scheduleSave(l, 250);
+    toast("Borrado.", "Deshacer", () => { sec.items.splice(idx, 0, it); markDirty(l, s); renderLamina(); scheduleSave(l, 250); });
+  }
+  function toast(msg, act, fn) {
+    clearTimeout(undoT);
+    const host = $("toastHost"); host.textContent = "";
+    host.append(h("div", { class: "toast", role: "status" }, h("span", { text: msg }), act ? h("button", { text: act, onclick: () => { host.textContent = ""; fn(); } }) : null));
+    undoT = setTimeout(() => { host.textContent = ""; }, 6000);
+  }
+  function ctrls(l, s, it, o) {
+    o = o || {};
+    const box = h("div", { class: o.inline ? "inline-ctrls" : "ctrls" });
+    box.append(h("button", { class: "ctrl", "aria-pressed": it.w ? "true" : "false", title: "Marcar como dudoso", onclick: () => cambio(l, s, () => { it.w = !it.w; }) }, "⚠️ dudoso"));
+    if (o.star) box.append(h("button", { class: "ctrl", "aria-pressed": it.star ? "true" : "false", title: "Destacar", onclick: () => cambio(l, s, () => { it.star = !it.star; }) }, "★"));
+    if (o.del !== false) box.append(h("button", { class: "ctrl del", "aria-label": "Borrar", title: "Borrar", onclick: () => borrar(l, s, it.id) }, "✕"));
+    return box;
+  }
+  const warnBadge = (it) => it.w ? h("span", { class: "warn" }, "⚠️ dudoso") : null;
+  const tagEl = (l, s, it) => {
+    if (!S.edit && !it.tag) return null;
+    const e = ed("span", { l, s, i: it.id, f: "tag" }, it.tag, "Etiqueta", "tag");
+    e.dataset.t = (it.tag || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    return e;
+  };
+  const notaEl = (l, s, it) => (S.edit || it.nota) ? ed("div", { l, s, i: it.id, f: "nota" }, it.nota, "Nota (opcional)", "nota opt") : null;
+  function addBtn(l, s, label, make) {
+    return h("button", { class: "add", onclick: () => {
+      const it = Object.assign({ id: uid(), t: "" }, make ? make(S.docs[l].secciones[s]) : {});
+      cambio(l, s, (sec) => sec.items.push(it));
+      const el = document.querySelector('.ed[data-i="' + it.id + '"]'); if (el) el.focus();
+    } }, label);
+  }
+
+  const postit = (l, s, sec, it, n) => h("div", { class: "postit c-" + (it.c && typeof it.c === "string" ? it.c : (sec.color || "amarillo")) + (it.star ? " star" : "") },
+    sec.numerar ? h("span", { class: "num" }, String(n + 1)) : null, tagEl(l, s, it), warnBadge(it),
+    ed("div", { l, s, i: it.id, f: "t" }, it.t, "Escribí acá…", "txt"), notaEl(l, s, it), ctrls(l, s, it, { star: true }));
+  const ANILLOS = [["influyen", "Quienes influyen o deciden"], ["afectados", "Afectados directos"], ["problema", "El problema"]];
+  const R = {
+    postits(l, s, sec) {
+      const box = h("div", { class: "notes" });
+      sec.items.forEach((it, n) => box.append(postit(l, s, sec, it, n)));
+      box.append(addBtn(l, s, "+ Agregar post-it"));
+      return box;
+    },
+    anillos(l, s, sec) {
+      let outer = null, cur = null;
+      ANILLOS.forEach(([k, label]) => {
+        const notes = h("div", { class: "notes" });
+        sec.items.filter((it) => (it.anillo || "influyen") === k).forEach((it) => notes.append(postit(l, s, sec, it)));
+        notes.append(addBtn(l, s, "+ Agregar", () => ({ anillo: k })));
+        const ring = h("div", { class: "ring r-" + k }, h("span", { class: "ring-k" }, label), notes);
+        if (cur) cur.append(ring); else outer = ring;
+        cur = ring;
+      });
+      return outer;
+    },
+    pares(l, s, sec) {
+      const box = h("div", { class: "pares" });
+      const cols = sec.cols || ["", ""];
+      box.append(h("div", { class: "par-head" }, ed("span", { l, s, f: "col0" }, cols[0], "Columna 1"), ed("span", { l, s, f: "col1" }, cols[1], "Columna 2")));
+      sec.items.forEach((it) => box.append(h("div", { class: "par" },
+        h("div", { class: "a c-" + (sec.colorA || "amarillo") }, warnBadge(it), ed("div", { l, s, i: it.id, f: "t" }, it.t, cols[0] || "Escribí acá…")),
+        h("span", { class: "flecha", "aria-hidden": "true" }, "→"),
+        h("div", { class: "b c-" + (sec.colorB || "verde") }, ed("div", { l, s, i: it.id, f: "m" }, it.m, sec.ayuda || "Escribí acá…"), notaEl(l, s, it)),
+        ctrls(l, s, it, { inline: true }))));
+      box.append(addBtn(l, s, "+ Agregar fila", () => ({ m: "" })));
+      return box;
+    },
+    texto(l, s, sec) { const it = sec.items[0]; return h("div", { class: "texto" }, warnBadge(it), ed("div", { l, s, i: it.id, f: "t" }, it.t, sec.ayuda), notaEl(l, s, it)); },
+    destacado(l, s, sec) { const it = sec.items[0]; return h("div", { class: "destacado" }, ed("div", { l, s, i: it.id, f: "t" }, it.t, sec.ayuda)); },
+    chips(l, s, sec) {
+      const box = h("div", { class: "chips" });
+      sec.items.forEach((it) => box.append(h("div", { class: "chip" }, ed("span", { l, s, i: it.id, f: "tag" }, it.tag, "Dato", "k"),
+        ed("span", { l, s, i: it.id, f: "t" }, it.t, "Valor", "v"), warnBadge(it), notaEl(l, s, it), ctrls(l, s, it, { inline: true }))));
+      box.append(addBtn(l, s, "+ Agregar dato", () => ({ tag: "" })));
+      return box;
+    },
+    reglas(l, s, sec) {
+      const ul = h("ul", { class: "reglas" });
+      sec.items.forEach((it) => ul.append(h("li", null, ed("span", { l, s, i: it.id, f: "t" }, it.t, "Escribí acá…"), warnBadge(it), ctrls(l, s, it, { inline: true }))));
+      return h("div", null, ul, addBtn(l, s, "+ Agregar"));
+    },
+    nota(l, s, sec) {
+      const box = h("div", { class: "notes-col" });
+      sec.items.forEach((it) => box.append(h("div", { class: "nota-pie" }, "ⓘ", ed("span", { l, s, i: it.id, f: "t" }, it.t, "Nota"), ctrls(l, s, it, { inline: true }))));
+      box.append(addBtn(l, s, "+ Agregar nota"));
+      return box;
+    },
+    votos(l, s, sec) {
+      const max = Math.max(1, Math.min(20, Number(sec.max) || 5));
+      const box = h("div", { class: "votos" });
+      sec.items.forEach((it) => {
+        const v = Math.max(0, Math.min(max, Number(it.votos) || 0));
+        const dots = h("div", { class: "dots", role: "group", "aria-label": "Votos" });
+        for (let k = 1; k <= max; k++) dots.append(h("button", { class: "dot" + (k <= v ? " on" : ""), "aria-label": k + (k === 1 ? " voto" : " votos"),
+          "aria-pressed": k <= v ? "true" : "false", disabled: !S.edit, onclick: () => cambio(l, s, () => { it.votos = (v === k ? k - 1 : k); }) }));
+        dots.append(h("span", { class: "cnt" }, v + (v === 1 ? " voto" : " votos")));
+        box.append(h("div", { class: "voto" + (it.star ? " star" : "") }, warnBadge(it), ed("div", { l, s, i: it.id, f: "t" }, it.t, "Escribí el candidato…"), notaEl(l, s, it), dots, ctrls(l, s, it, { inline: true, star: true })));
+      });
+      box.append(addBtn(l, s, "+ Agregar candidato", () => ({ votos: 0 })));
+      return box;
+    },
+    pasos(l, s, sec) {
+      const ol = h("ol", { class: "pasos" });
+      sec.items.forEach((it) => ol.append(h("li", null, h("div", { class: "cuerpo" }, warnBadge(it), ed("div", { l, s, i: it.id, f: "t" }, it.t, "Describí el paso"), ctrls(l, s, it, { inline: true })))));
+      return h("div", null, ol, addBtn(l, s, "+ Agregar paso"));
+    },
+    tabla(l, s, sec) {
+      const cols = sec.cols || [];
+      const tb = h("tbody");
+      sec.items.forEach((it) => tb.append(h("tr", null,
+        cols.map((_, k) => h("td", { class: k === 0 && cols.length > 4 ? "rowh" : (it.c[k] ? "" : "vacia") },
+          k === 0 ? warnBadge(it) : null, ed("div", { l, s, i: it.id, f: "c" + k }, it.c[k], k === 0 ? cols[0] : "A completar"))),
+        S.edit ? h("td", { class: "c-ctrl" }, ctrls(l, s, it, { inline: true })) : null)));
+      const head = h("tr", null, cols.map((c, k) => h("th", null, ed("span", { l, s, f: "col" + k }, c, "Columna"))), S.edit ? h("th", null, "") : null);
+      return h("div", null, h("div", { class: "tabla-wrap" }, h("table", null, h("thead", null, head), tb)),
+        addBtn(l, s, "+ Agregar fila", (sc) => ({ c: (sc.cols || []).map(() => "") })));
+    },
+    qa(l, s, sec) {
+      const box = h("div", { class: "qa" });
+      sec.items.forEach((it) => box.append(h("div", { class: "qa-item" }, warnBadge(it), ed("div", { l, s, i: it.id, f: "t" }, it.t, "Título", "q"),
+        ed("div", { l, s, i: it.id, f: "m" }, it.m, "Descripción", "a"), ctrls(l, s, it, { inline: true }))));
+      return h("div", null, box, addBtn(l, s, "+ Agregar"));
+    },
+    circulos(l, s, sec) {
+      const box = h("div", { class: "circulos" });
+      sec.items.forEach((it) => box.append(h("div", { class: "circ" }, ed("div", { l, s, i: it.id, f: "t" }, it.t, "Pregunta", "q"),
+        ed("div", { l, s, i: it.id, f: "m" }, it.m, "Respuesta"), ctrls(l, s, it, { inline: true }))));
+      return h("div", null, box, addBtn(l, s, "+ Agregar pregunta", () => ({ m: "" })));
+    }
+  };
+
+  function renderTabs() {
+    const g = grupoDe(S.cur), cats = $("cats"); cats.textContent = "";
+    GRUPOS.forEach((gr) => cats.append(h("button", { class: "cat", "aria-pressed": gr === g ? "true" : "false", onclick: () => irA(gr.marcos[0]) },
+      gr.titulo, h("span", { class: "c" }, String(gr.marcos.length)))));
+    const nav = $("tabs"); nav.textContent = "";
+    g.marcos.forEach((l) => {
+      const d = S.docs[l];
+      nav.append(h("button", { class: "ol-item", role: "tab", "aria-selected": l === S.cur ? "true" : "false", onclick: () => irA(l) },
+        h("span", { class: "n" }, (d && d.num) || l.slice(1).toUpperCase()), (d && (d.corto || d.titulo)) || "Marco"));
+    });
+  }
+  function irA(l) {
+    if (l === S.cur) return;
+    flushAll(); S.cur = l;
+    try { history.replaceState(null, "", "#" + l); } catch (e) { location.hash = l; }
+    renderTabs(); renderLamina(); window.scrollTo(0, 0);
+  }
+  function renderLamina() {
+    const host = $("lamina"); const l = S.cur, doc = S.docs[l];
+    host.textContent = "";
+    if (!doc) {
+      host.append(h("div", { class: "aviso" }, h("h2", null, "Este marco todavía está vacío"),
+        h("p", null, "No hay contenido guardado para este marco. Podés importar un respaldo JSON."),
+        S.canWrite && S.db ? h("button", { class: "hbtn primary", onclick: abrirImport }, "Importar JSON") : null));
+      return;
+    }
+    const a = { l };
+    const frame = h("article", { class: "frame lay-" + (doc.layout || "base"), "aria-labelledby": "ft" },
+      h("header", { class: "f-head" },
+        h("h1", { class: "f-title", id: "ft" }, h("span", { class: "num" }, (doc.num || "") + " -"), ed("span", Object.assign({ f: "titulo" }, a), doc.titulo, "Título del marco")),
+        (S.edit || doc.tiempo) ? h("span", { class: "timer" }, icon("timer"), ed("span", Object.assign({ f: "tiempo" }, a), doc.tiempo, "Tiempo en equipo…")) : null,
+        doc.foto ? h("a", { class: "foto", href: doc.foto, target: "_blank", rel: "noopener" }, "Ver foto del papel del 12/11 ↗") : null),
+      (S.edit || doc.indicaciones) ? h("div", { class: "f-sub" }, h("details", { class: "indic", open: S.edit ? true : null },
+        h("summary", null, icon("lupa"), "Ver indicaciones"),
+        h("div", { class: "txt" }, ed("div", Object.assign({ f: "indicaciones" }, a), doc.indicaciones, "Indicaciones del marco")))) : null);
+    if (doc.layout === "vpc") frame.append(h("div", { class: "vpc-labels", "aria-hidden": "true" }, h("span", null, "Nuestra propuesta de valor"), h("span", null, "El cliente")));
+    const grid = h("div", { class: "grid" });
+    doc.orden.forEach((s) => {
+      const sec = doc.secciones[s]; if (!sec) return;
+      const fn = R[sec.tipo] || R.postits;
+      const empty = sec.items.length === 0;
+      grid.append(h("section", { class: "sec " + (sec.ancho === "full" ? "full" : ""), "data-s": s },
+        h("h2", { class: "sec-h" }, ed("span", { l, s, f: "titulo" }, sec.titulo, "Título")),
+        (S.edit || sec.consigna) ? ed("p", { l, s, f: "consigna" }, sec.consigna, "Consigna (opcional)", "consigna opt") : null,
+        empty ? h("div", { class: "vacio" }, sec.ayuda || "Sin contenido todavía.") : null,
+        fn(l, s, sec)));
+    });
+    frame.append(grid);
+    const idx = ORDEN.indexOf(l), prev = ORDEN[idx - 1], next = ORDEN[idx + 1];
+    const nm = (k) => { const d = S.docs[k]; return d ? (d.num + " - " + (d.corto || d.titulo)) : k; };
+    frame.append(h("footer", { class: "f-pie" },
+      prev ? h("button", { class: "nav-btn", onclick: () => irA(prev) }, "← " + nm(prev)) : null,
+      next ? h("button", { class: "nav-btn next", onclick: () => irA(next) }, nm(next) + " →") : null));
+    host.append(frame);
+  }
+  const render = () => { renderTabs(); renderLamina(); };
+
+  function setEdit(on) {
+    flushAll(); S.edit = !!on;
+    const b = $("btnModo"); b.textContent = S.edit ? "Ver" : "Editar"; b.setAttribute("aria-pressed", S.edit ? "true" : "false");
+    $("main").classList.toggle("editing", S.edit); $("main").classList.toggle("vista", !S.edit);
+    if (!S.edit) $("panel").textContent = "";
+    try { sessionStorage.setItem("lienzo-edit", S.edit ? "1" : ""); } catch (e) {}
+    renderLamina();
+  }
+  $("btnModo").addEventListener("click", () => setEdit(!S.edit));
+  function applyWriteAccess() { $("btnModo").hidden = !(S.canWrite && S.db); if (!S.canWrite) { if (S.edit) setEdit(false); setEstado("Solo lectura", ""); } }
+
+  function exportData() {
+    const marcos = {}; ORDEN.forEach((l) => { if (S.docs[l]) marcos[l] = S.docs[l]; });
+    Object.keys(S.docs).forEach((l) => { if (!marcos[l]) marcos[l] = S.docs[l]; });
+    return JSON.stringify({ app: "mural-formato-mesa24", version: 1, exportado: new Date().toISOString(), marcos }, null, 2);
+  }
+  async function exportar() {
+    await flushAll();
+    const json = exportData(), fecha = new Date().toISOString().slice(0, 10);
+    let dl = null; try { dl = window.claude ? await claude.use("downloads") : { save: async (o) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([o.data], { type: "application/json" })); a.download = o.filename; document.body.append(a); a.click(); a.remove(); } }; } catch (e) {}
+    if (dl) { try { await dl.save({ filename: "lienzo-mesa24-" + fecha + ".json", data: json }); toast("Respaldo listo."); return; } catch (e) { if (e && e.code === "declined") return; } }
+    const ta = h("textarea", { id: "jsonOut", readonly: true, "aria-label": "Respaldo en JSON" }); ta.value = json;
+    const msg = h("span"), p = $("panel"); p.textContent = "";
+    p.append(h("div", { class: "panel" }, h("h3", null, "Respaldo del lienzo"), h("p", null, "Copiá este texto y guardalo en un archivo .json."), ta,
+      h("div", { class: "row" }, h("button", { class: "hbtn primary", onclick: () => navigator.clipboard.writeText(json).then(() => { msg.textContent = "Copiado."; }, () => { ta.select(); msg.textContent = "Seleccionado: usá Ctrl+C."; }) }, "Copiar"),
+        h("button", { class: "hbtn", onclick: () => { p.textContent = ""; } }, "Cerrar"), msg)));
+  }
+  function abrirImport() {
+    if (!S.edit && S.canWrite && S.loaded) setEdit(true);
+    const p = $("panel"); p.textContent = "";
+    const ta = h("textarea", { id: "jsonIn", "aria-label": "Pegá acá el respaldo JSON", placeholder: "Pegá acá el contenido del respaldo .json" });
+    const file = h("input", { type: "file", id: "jsonFile", accept: ".json,application/json" });
+    const err = h("p", { class: "err" }), confirmBox = h("div", { class: "row" });
+    file.addEventListener("change", () => { const f = file.files && file.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { ta.value = String(rd.result || ""); }; rd.readAsText(f); });
+    const revisar = () => {
+      err.textContent = ""; confirmBox.textContent = "";
+      let obj; try { obj = JSON.parse(ta.value); } catch (e) { err.textContent = "El texto no es un JSON válido. Revisá que esté completo."; return; }
+      const mc = obj && (obj.marcos || obj.laminas);
+      const ok = mc && typeof mc === "object" && Object.keys(mc).length && Object.values(mc).every((d) => d && typeof d === "object" && d.secciones && typeof d.secciones === "object");
+      if (!ok) { err.textContent = "Este JSON no tiene el formato del lienzo (falta \"marcos\" con sus secciones)."; return; }
+      const ids = Object.keys(mc).filter((k) => /^[A-Za-z0-9_-]{1,40}$/.test(k));
+      confirmBox.append(h("strong", null, "Esto reemplaza " + ids.length + " marcos."),
+        h("button", { class: "hbtn primary", onclick: async (ev) => {
+          ev.target.disabled = true; setEstado("Importando…", "busy");
+          try { for (const k of ids) await S.col.doc(k).set(norm(clone(mc[k]))); setEstado(S.okTxt, "ok"); p.textContent = ""; toast("Lienzo importado."); }
+          catch (e) { err.textContent = "No se pudo importar (" + ((e && e.code) || "error") + "). Probá de nuevo."; setEstado("No se pudo guardar", "err"); ev.target.disabled = false; }
+        } }, "Reemplazar todo"),
+        h("button", { class: "hbtn", onclick: () => { confirmBox.textContent = ""; } }, "Cancelar"));
+    };
+    p.append(h("div", { class: "panel" }, h("h3", null, "Importar respaldo"), h("p", null, "Elegí un archivo .json exportado desde este lienzo, o pegá su contenido."),
+      h("label", { for: "jsonFile" }, "Archivo: "), file, ta,
+      h("div", { class: "row" }, h("button", { class: "hbtn", onclick: revisar }, "Revisar"), h("button", { class: "hbtn", onclick: () => { p.textContent = ""; } }, "Cerrar")), err, confirmBox));
+  }
+  $("btnExport").addEventListener("click", exportar);
+  $("btnImport").addEventListener("click", abrirImport);
+
+  const fromHash = () => { const k = (location.hash || "").slice(1); return ORDEN.includes(k) ? k : null; };
+  S.cur = fromHash() || "o2";
+  window.addEventListener("hashchange", () => { const k = fromHash(); if (k && k !== S.cur) { S.cur = k; render(); } });
+  renderTabs();
+
+
+  // Lienzos sincronizados con el contexto vigente de Urbis (12/11 22:45). Los oficiales reemplazan el papel; la foto del 12/11 queda enlazada.
+  const VIG = "Versión vigente al 12/11 22:45. Lo que escribimos en papel el 12/11 está en la foto.";
+  const PI = (pre, arr) => arr.map((x, n) => Object.assign({ id: pre + n }, typeof x === "string" ? { t: x } : x));
+  const NOTA = (pre, arr) => ({ titulo: "Notas", tipo: "nota", ancho: "full", items: PI(pre, arr) });
+  const VIGENCIA = (pre, extra) => NOTA(pre, [VIG].concat(extra || []));
+  const DATOS = {
+    o2: { num: "02", titulo: "Mapa de actores", corto: "Mapa de actores", foto: "fotos/02-mapa-de-actores.jpg", tiempo: "Bloque rojo · versión vigente",
+      indicaciones: "En el centro el problema, alrededor los afectados directos y afuera quienes influyen o deciden. Después, experiencias concretas con fuente, oportunidades y lo que todavía tenemos que validar.",
+      orden: ["actores", "experiencias", "oportunidades", "preguntas", "notas"],
+      secciones: {
+        actores: { titulo: "Actores", tipo: "anillos", ancho: "full", ayuda: "Un post-it por actor", items: PI("ac", [
+          { anillo: "problema", t: "La flota de patrullaje recorre Córdoba todo el día y solo sirve a seguridad; lo que se rompe o se acumula en la calle se conoce tarde, por reclamo." },
+          { anillo: "afectados", t: "Vecinos que conviven con incidentes evitables" },
+          { anillo: "afectados", t: "Municipio que paga el combustible y recibe los reclamos" },
+          { anillo: "afectados", t: "Áreas que resuelven: higiene urbana, alumbrado, vía pública" },
+          { anillo: "afectados", t: "Empresa recolectora", nota: "Recibe los contenedores rebalsados" },
+          { anillo: "influyen", t: "Secretaría de Movilidad", nota: "Ejecuta y monitorea el PMUS" },
+          { anillo: "influyen", t: "COYS", nota: "Vista general del monitoreo" },
+          { anillo: "influyen", t: "Ministerio de Seguridad", nota: "Móviles policiales (H7)" },
+          { anillo: "influyen", t: "Cordobeses en Alerta" },
+          { anillo: "influyen", t: "Guardia Urbana", nota: "Fuente con cámara (22:45)" },
+          { anillo: "influyen", t: "EPEC", nota: "Postes y cables" },
+          { anillo: "influyen", t: "Defensa Civil", nota: "Recibe los llamados por postes caídos" },
+          { anillo: "influyen", t: "Concejo Deliberante", nota: "Convenio con el municipio" },
+          { anillo: "influyen", t: "UE · EUROCLIMA · AFD", nota: "Financiaron el PMUS" }]) },
+        experiencias: { titulo: "Experiencias que conocemos", consigna: "Datos concretos que muestran el problema, con su fuente.", tipo: "postits", color: "blanco", ancho: "mitad", items: PI("ex", [
+          { t: "2 millones de litros de combustible por año en la flota de seguridad de Córdoba.", nota: "Ministerio de Seguridad provincial, 2023. No separa el patrullaje de otros usos." },
+          { t: "66.000 reclamos de alumbrado en dos años, sobre unas 130.000 luminarias.", nota: "La Voz" },
+          { t: "198 llamados a Defensa Civil por postes o columnas caídos en una tormenta.", nota: "Perfil, 7/8/2026" },
+          { t: "La basura se acumula en las esquinas hasta que un vecino reclama.", nota: "Ficha 03 del research" }]) },
+        oportunidades: { titulo: "Oportunidades", consigna: "¿Qué ya existe y no se aprovecha?", tipo: "postits", color: "verde", ancho: "mitad", items: PI("op", [
+          "Patrulleros y móviles que ya recorren la ciudad con cámaras.",
+          { t: "El PMUS de Córdoba, financiado por la UE con 600.000 €, prevé un Observatorio de Movilidad que necesita datos de la calle.", nota: "MobiliseYourCity, 14/10/2025" },
+          { t: "La UE exige planes de movilidad (SUMP) a 431 ciudades para el 31/12/2027.", nota: "Encaje con la movilidad urbana de la UE" },
+          { t: "Los datos de las cámaras existen, pero son de cada operador.", nota: "Hipótesis H7" }]) },
+        preguntas: { titulo: "Preguntas para expertos y mentores", consigna: "Lo que todavía no sabemos y queremos validar.", tipo: "postits", color: "amarillo", ancho: "full", items: PI("pq", [
+          "¿Quién opera los móviles con cámara y se puede acceder al video o a un dato procesado? (H1)",
+          "¿El recorrido de los móviles hoy se usa solo para seguridad? (H5)",
+          "¿Cordobeses en Alerta y la Policía compartirían su video o un dato procesado? (H7)",
+          "¿Las áreas actúan sobre un aviso automático, aunque haya falsos positivos? (H8)",
+          "¿El PMUS menciona el monitoreo de la vía pública?"]) },
+        notas: VIGENCIA("nt") } },
+    o3: { num: "03", titulo: "Mapa de empatía · Municipio", corto: "Empatía · Municipio", layout: "empatia", foto: "fotos/03-mapa-de-empatia.jpg", tiempo: "Bloque rojo · versión vigente",
+      indicaciones: "Una persona o grupo específico: qué dice, qué piensa, qué hace y qué siente frente al problema. Supuestos a validar con una entrevista real.",
+      orden: ["quien", "dice", "persona", "piensa", "hace", "dolores", "necesidades", "siente", "notas"],
+      secciones: {
+        quien: { titulo: "¿Quién es?", tipo: "texto", ancho: "full", items: [{ id: "q0", t: "Quien coordina la flota de monitoreo del municipio (COYS en Córdoba). Responde por el combustible de los móviles y por los reclamos que llegan." }] },
+        dice: { titulo: "Dice", consigna: "Frases que le escuchamos o que diría.", tipo: "postits", color: "celeste", items: PI("di", ["“Los móviles patrullan todo el día, pero solo reportan seguridad.”", "“Nos enteramos por el vecino.”"]) },
+        persona: { titulo: "Nuestra persona", tipo: "postits", color: "blanco", items: PI("pe", ["Coordinación de monitoreo municipal"]) },
+        piensa: { titulo: "Piensa", consigna: "Lo que le preocupa y quizás no dice.", tipo: "postits", color: "lila", items: PI("pi", ["Ese combustible rinde un solo servicio.", "Las otras áreas salen a recorrer por su cuenta para encontrar problemas."]) },
+        hace: { titulo: "Hace", consigna: "Cómo resuelve hoy el problema.", tipo: "postits", color: "amarillo", items: PI("ha", ["Recibe los reclamos y los deriva a cada área.", "Cada área sale con su vehículo a buscar el problema."]) },
+        dolores: { titulo: "Dolores", consigna: "Lo que le molesta o le cuesta.", tipo: "postits", color: "rosa", items: PI("do", ["Se entera tarde y por reclamo.", "No tiene un dato continuo del estado de la calle.", "Gasta millones de pesos en combustible para un solo fin."]) },
+        necesidades: { titulo: "Necesidades", consigna: "Lo que le cambiaría el día.", tipo: "postits", color: "verde", items: PI("ne", ["Saber antes que el vecino.", "Datos de la calle para el Observatorio de Movilidad del PMUS.", "Mostrar más servicio por cada km de la flota."]) },
+        siente: { titulo: "Siente", consigna: "Frustraciones, miedos, motivaciones.", tipo: "postits", color: "naranja", items: PI("si", ["Presión por los reclamos: 66.000 de alumbrado en dos años.", "Que gasta mucho para lo que obtiene."]) },
+        notas: VIGENCIA("nt", ["Persona elegida por Samo el 12/11 (decision log 21:21). Todo el mapa es un supuesto hasta entrevistar al municipio."]) } },
+    o3b: { num: "03b", titulo: "Mapa de empatía · Vecino", corto: "Empatía · Vecino", layout: "empatia", foto: "fotos/03-mapa-de-empatia.jpg", tiempo: "Bloque rojo · versión vigente",
+      indicaciones: "La segunda persona a la que le resolvemos (decision log 19:40). Supuestos a validar con una entrevista real.",
+      orden: ["quien", "dice", "persona", "piensa", "hace", "dolores", "necesidades", "siente", "notas"],
+      secciones: {
+        quien: { titulo: "¿Quién es?", tipo: "texto", ancho: "full", items: [{ id: "q0", t: "Vive en un barrio de Córdoba y convive con incidentes evitables: un contenedor rebalsado, un poste caído, una cuadra sin luz." }] },
+        dice: { titulo: "Dice", consigna: "Frases que le escuchamos o que diría.", tipo: "postits", color: "celeste", items: PI("di", ["“Ya reclamé y sigue ahí.”"]) },
+        persona: { titulo: "Nuestra persona", tipo: "postits", color: "blanco", items: PI("pe", ["Vecino de barrio"]) },
+        piensa: { titulo: "Piensa", consigna: "Lo que le preocupa y quizás no dice.", tipo: "postits", color: "lila", items: PI("pi", ["Si no insisto, nadie lo arregla."]) },
+        hace: { titulo: "Hace", consigna: "Cómo resuelve hoy el problema.", tipo: "postits", color: "amarillo", items: PI("ha", ["Reclama por teléfono o en redes.", "Esquiva el bache o cruza por otra cuadra."]) },
+        dolores: { titulo: "Dolores", consigna: "Lo que le molesta o le cuesta.", tipo: "postits", color: "rosa", items: PI("do", ["Es el único sensor de la ciudad.", "No sabe si su reclamo avanzó."]) },
+        necesidades: { titulo: "Necesidades", consigna: "Lo que le cambiaría el día.", tipo: "postits", color: "verde", items: PI("ne", ["Que se arregle sin tener que reclamar.", "Calles seguras para caminar de noche."]) },
+        siente: { titulo: "Siente", consigna: "Frustraciones, miedos, motivaciones.", tipo: "postits", color: "naranja", items: PI("si", ["Abandono.", "Riesgo, sobre todo de noche o con lluvia."]) },
+        notas: VIGENCIA("nt", ["El vecino no usa Urbis: es quien siente el problema y ve el resultado."]) } },
+    o4: { num: "04", titulo: "Definir el problema", corto: "Definir el problema", foto: "fotos/04-definir-el-problema.jpg", tiempo: "Bloque rojo · versión vigente",
+      indicaciones: "Tres insights que nos sorprendieron, un punto de vista ([Quién] necesita [qué] porque [insight]) y preguntas “¿Cómo podríamos…?”. La elegida guía la solución.",
+      orden: ["insights", "pov", "hmw", "elegida", "notas"],
+      secciones: {
+        insights: { titulo: "Insights", consigna: "Algo que descubrimos y nos sorprendió.", tipo: "postits", color: "amarillo", numerar: true, ancho: "full", items: PI("in", [
+          "La flota de patrullaje recorre toda la ciudad con cámaras, y esos km solo sirven a seguridad.",
+          "La ciudad se entera de lo que se rompe o se acumula por reclamo del vecino.",
+          { t: "Cada área sale con su propio vehículo a buscar el problema.", nota: "Supuesto a medir en el piloto" }]) },
+        pov: { titulo: "Punto de vista", consigna: "([Quién] necesita [qué] porque [insight])", tipo: "texto", ancho: "full", items: [{ id: "pv0", t: "El municipio que monitorea la ciudad necesita enterarse antes que el vecino de lo que se rompe o se acumula, porque sus móviles ya recorren toda la ciudad pero solo miran seguridad." }] },
+        hmw: { titulo: "¿Cómo podríamos…?", tipo: "postits", color: "rosa", ancho: "full", items: PI("hm", [
+          { t: "¿Cómo podríamos lograr que cada km que la flota ya recorre también detecte lo que la ciudad necesita arreglar?", nota: "La flota es el recurso (19:40)" },
+          { t: "¿Cómo podríamos avisarle a cada área sin que nadie tenga que reenviar el reclamo?", nota: "Aviso directo (15:08)" },
+          { t: "¿Cómo podríamos saber que un problema se resolvió sin pedirle el dato al área?", nota: "Cierre por la próxima pasada (15:08)" }]) },
+        elegida: { titulo: "Nuestra pregunta elegida", tipo: "destacado", ancho: "full", items: [{ id: "el0", t: "¿Cómo podríamos lograr que cada km que la flota ya recorre también detecte lo que la ciudad necesita arreglar?" }] },
+        notas: VIGENCIA("nt") } },
+    o5: { num: "05", titulo: "Lluvia de ideas", corto: "Lluvia de ideas", foto: "fotos/05-lluvia-de-ideas.jpg", tiempo: "Bloque rojo · versión vigente",
+      indicaciones: "Una idea por post-it. Cada idea lleva su estado: semilla de Urbis, descartada por el pivot o para el futuro. Abajo, las ideas que llegaron después del bloque rojo.",
+      orden: ["ideas", "nuevas", "conteo", "reglas", "notas"],
+      secciones: {
+        ideas: { titulo: "Ideas del bloque rojo", tipo: "postits", color: "amarillo", numerar: true, ancho: "full", items: PI("id", [
+          { tag: "Descartada", t: "Rediseño de rutas de recolección “on-demand”.", nota: "Pivot 14:53: los residuos ya tienen sus rutas" },
+          { tag: "Descartada", t: "Medición (peso) de volumen de basura por puntos de recolección.", nota: "Suma sensores" },
+          { tag: "Descartada", t: "Reducción de tiempos muertos en la logística.", nota: "Pivot 14:53" },
+          { tag: "Descartada", t: "Usuarios conectados con la mejor ruta de recolección.", nota: "Pivot 14:53" },
+          { tag: "Descartada", t: "Usuarios con grandes volúmenes de residuos conectados con rutas óptimas.", nota: "Pivot 14:53" },
+          { tag: "Semilla", t: "Aprovechar vehículos recurrentes para detectar puntos o picos de congestión u ocio.", nota: "La flota como sensor (19:40)" },
+          { tag: "Descartada", t: "Aprovechar ruta mediante IA frente a picos de tráfico y cortes.", nota: "Tránsito quedó fuera del alcance (14:53)" },
+          { tag: "Semilla", t: "Algoritmo en tiempo real con visión computacional que trackea focos de residuos fuera del contenedor, instalado en los autos de alerta ciudadana.", nota: "Base de Urbis; Cordobeses en Alerta es fuente (15:08)" },
+          { tag: "Semilla", t: "Disminuir brechas de conexión entre las diferentes partes.", nota: "Aviso directo a cada área (15:08)" },
+          { tag: "Descartada", t: "Sensores dentro de los contenedores que trackeen su capacidad actual.", nota: "Un sensor por contenedor; Urbis usa la cámara del móvil" },
+          { tag: "Futuro", t: "Data y machine learning para entrenar modelos que aprenden del contexto de la ciudad, dándoles interacción por sensores y cámaras.", nota: "Aprender del historial de incidencias" }]) },
+        nuevas: { titulo: "Ideas que llegaron después", consigna: "De mentores, del test 3+3 y del trabajo de la noche del 12/11.", tipo: "postits", color: "verde", ancho: "full", items: PI("nv", [
+          { tag: "Vigente", t: "Todo vehículo con cámara como fuente: COYS, Cordobeses en Alerta, Guardia Urbana y móviles policiales.", nota: "Mentores, 15:08 · Guardia Urbana, 22:45" },
+          { tag: "Vigente", t: "Aviso directo a cada área, sin persona en el medio.", nota: "Mentores, 15:08" },
+          { tag: "Vigente", t: "Cierre del ciclo: la próxima pasada verifica si el problema sigue.", nota: "15:08" },
+          { tag: "Planeada", t: "Detección a bordo con un modelo liviano (YOLO11n, a evaluar); en el MVP la captura es simulada.", nota: "Arquitectura en la rama architecture/init" },
+          { tag: "Propuesta", t: "Enviar solo frames de cada detección, con caras y patentes pixeladas.", nota: "22:45 · H11" },
+          { tag: "Vigente", t: "Gravedad en cuatro niveles: bajo, medio, alto y extremo.", nota: "Arquitectura del sistema" },
+          { tag: "Vigente", t: "Acciones desde el ticket: aviso manual, ruta sugerida para contenedores y plan de barrida.", nota: "Prototipo" },
+          { tag: "Propuesta", t: "Sumar los domos de seguridad como fuente.", nota: "Diego y Lauti; sin decidir" }]) },
+        conteo: { titulo: "Conteo", tipo: "chips", ancho: "mitad", items: PI("co", [
+          { tag: "Ideas del bloque rojo", t: "11" }, { tag: "Semillas de Urbis", t: "3" }, { tag: "Descartadas por el pivot", t: "7" },
+          { tag: "Para el futuro", t: "1" }, { tag: "Ideas posteriores", t: "8" }]) },
+        reglas: { titulo: "Reglas", tipo: "reglas", ancho: "mitad", items: PI("rg", ["No juzgamos todavía.", "Construimos sobre la idea del otro: “sí, y además…”.", "Una idea, un post-it.", "Todo vale: lo raro también suma.", "Cada idea responde a nuestra pregunta “¿Cómo podríamos…?”."]) },
+        notas: VIGENCIA("nt") } },
+    o7: { num: "07", titulo: "Ficha de solución", corto: "Ficha de solución", foto: "fotos/07-ficha-de-solucion.jpg", tiempo: "Bloque azul · versión vigente",
+      indicaciones: "Evitá: empezar por la solución, querer resolver todo, hablar de “la gente” o usar palabras grandes sin contenido.",
+      orden: ["frase", "titulo", "problema", "aquien", "solucion", "distinta", "impacto", "paso", "prototipo", "notas"],
+      secciones: {
+        frase: { titulo: "Nuestra idea en una frase", tipo: "pares", cols: ["Plantilla", "Urbis"], colorA: "blanco", colorB: "amarillo", ancho: "full", items: PI("fr", [
+          { t: "Ayudamos a", m: "los municipios que monitorean la ciudad, y a sus vecinos," },
+          { t: "a", m: "detectar, ubicar y derivar incidencias urbanas" },
+          { t: "mediante", m: "visión por computadora sobre las cámaras de los vehículos que ya circulan" },
+          { t: "para que", m: "cada km que hoy solo sirve a seguridad también cuide la ciudad." }]) },
+        titulo: { titulo: "1. Título", consigna: "Que se entienda sin explicación (1 línea).", tipo: "destacado", ancho: "mitad", items: [{ id: "ti0", t: "Mismo recorrido, más sustentabilidad." }] },
+        problema: { titulo: "2. Problema", consigna: "¿Qué pasa hoy que no debería pasar?", tipo: "texto", ancho: "mitad", items: [{ id: "pr0", t: "Dos millones de litros de combustible por año recorren Córdoba monitoreando solo seguridad. Mientras tanto, la basura se acumula hasta que un vecino reclama, Defensa Civil recibe 198 llamados por postes caídos en una sola tormenta y hubo 66.000 reclamos de alumbrado en dos años." }] },
+        aquien: { titulo: "3. A quién le pasa", consigna: "Persona o grupo específico.", tipo: "texto", ancho: "mitad", items: [{ id: "aq0", t: "Al municipio, que gasta millones de pesos en combustible y recibe los reclamos de lo que sus móviles vieron y nadie avisó. Y al vecino, que convive con incidentes evitables todos los días." }] },
+        solucion: { titulo: "4. Solución", consigna: "Paso a paso, sin tecnicismos.", tipo: "pasos", ancho: "mitad", items: PI("so", [
+          "El móvil patrulla como siempre; su cámara alimenta la detección (en el MVP, simulada; a futuro, un módulo de cómputo a bordo).",
+          "Detecta contenedores rebalsados, basura acumulada, baches, luminarias apagadas, ramas y cables caídos, y envía solo el frame de cada detección, con caras y patentes pixeladas (propuesta).",
+          "Las observaciones de varias pasadas y fuentes se reúnen en una incidencia, con su gravedad.",
+          "El aviso llega directo al área responsable, sin que nadie lo reenvíe; el municipio ve todo en el mapa.",
+          "Cuando una pasada posterior ya no ve el problema, queda “posiblemente resuelto” y se mide el tiempo de resolución."]) },
+        distinta: { titulo: "5. Qué la hace distinta", consigna: "¿Qué existe hoy y por qué no alcanza?", tipo: "texto", ancho: "mitad", items: [{ id: "di0", t: "No suma vehículos, cámaras ni recorridos: a futuro, solo un módulo de cómputo chico por móvil. Reúne varias fuentes (COYS, Cordobeses en Alerta, Guardia Urbana y móviles policiales) y tipos de incidencia en un ticket por problema y avisa directo al área. Hoy los problemas aparecen solo si alguien reclama." }] },
+        impacto: { titulo: "6. Impacto y beneficio de sostenibilidad", consigna: "¿Qué cambia si funciona? ¿Cómo nos daríamos cuenta?", tipo: "texto", ancho: "mitad", items: [{ id: "im0", t: "Hoy el 0 % de los km de patrullaje sirve para cuidar la ciudad; con Urbis, hasta el 100 %. Ambiental: ni un litro ni un km más. Económico: costo mínimo, porque usa la flota y las cámaras que ya existen, y ahorra inspecciones y reportes. Lo medimos con el aprovechamiento de la flota y los km reutilizados, con litros y CO₂.", nota: "Aprovechamiento = km con Urbis activo ÷ km totales (22:05). No está medido: lo mide el piloto." }] },
+        paso: { titulo: "7. Primer paso", consigna: "¿Qué necesitamos y qué haríamos primero?", tipo: "texto", ancho: "mitad", items: [{ id: "pa0", t: "Una reunión con el municipio para un piloto en un barrio. Ya existen iniciativas de la UE en Córdoba: apoyó con 600.000 € el Plan de Movilidad Sostenible, y Urbis le brinda datos de la calle a su Observatorio de Movilidad.", nota: "17:10, 21:21 y speech v10" }] },
+        prototipo: { titulo: "Prototipo", tipo: "chips", ancho: "mitad", items: PI("pt", [
+          { tag: "Formato", t: "Prototipo funcional en React con mapa 3D" }, { tag: "Datos", t: "194 tickets simulados" },
+          { tag: "Probado con", t: "Test 3+3 del 12/11" }, { tag: "Marca", t: "Urbis · Detección urbana desde el patrullaje" }]) },
+        notas: VIGENCIA("nt") } },
+    o8: { num: "08", titulo: "Testear e iterar", corto: "Testear e iterar", foto: "fotos/08-testear-e-iterar.jpg", tiempo: "Bloque azul · versión vigente",
+      indicaciones: "Qué funcionó, qué mejorarían, qué cambiamos por el feedback y cómo respondemos hoy cada duda.",
+      orden: ["funciona", "mejorarian", "feedback", "dinamica", "cambios", "respuestas", "preguntas", "notas"],
+      secciones: {
+        funciona: { titulo: "+ Lo que funciona", tipo: "postits", color: "verde", ancho: "mitad", items: PI("fu", ["Les gustó la visión por computadora.", "Entendieron la propuesta completa."]) },
+        mejorarian: { titulo: "Δ Lo que mejorarían", tipo: "postits", color: "rosa", ancho: "mitad", items: PI("me", [
+          "¿Cómo se financiaría?", "¿Cuáles serían los primeros pasos?", "Abarcar todas las problemáticas, no solo residuos, con una solución.",
+          "La factibilidad operativa depende de la aceptación del Ministerio de Seguridad."]) },
+        feedback: { titulo: "Feedback recibido de", tipo: "chips", ancho: "mitad", items: PI("fb", [{ tag: "Mesa", t: "25" }, { tag: "Experto/a", t: "Sí" }]) },
+        dinamica: { titulo: "Dinámica 3 + 3", tipo: "reglas", ancho: "mitad", items: PI("dn", [
+          "3 se quedan en la mesa: presentan la solución y reciben visitas.", "3 visitan una mesa vecina: prueban y dan feedback.", "El resto valida con mentores disponibles."]) },
+        cambios: { titulo: "Cambios que hicimos por el feedback", tipo: "destacado", ancho: "full", items: [{ id: "ca0", t: "Pasamos de optimizar las rutas de recolección a detectar todo lo que la ciudad necesita arreglar y avisar directo a cada área (pivot 14:53 y mentores 15:08)." }] },
+        respuestas: { titulo: "Cómo respondemos hoy", tipo: "pares", cols: ["Lo que preguntaron", "Respuesta vigente"], colorA: "rosa", colorB: "verde", ancho: "full", items: PI("rs", [
+          { t: "¿Cómo se financiaría?", m: "Para el municipio, costo mínimo: usa la flota y las cámaras que ya tiene y ahorra inspecciones y reportes. Para implementarlo, ya existen iniciativas de la UE en Córdoba: apoyó con 600.000 € el Plan de Movilidad Sostenible, que prevé un Observatorio de Movilidad. (23:55)" },
+          { t: "¿Cuáles serían los primeros pasos?", m: "Una reunión con el municipio para un piloto en un barrio. (17:10 y speech v10)" },
+          { t: "Abarcar todas las problemáticas", m: "Hecho: seis tipos de incidencia en residuos y vía pública, cada uno con su ticket. (15:08)" },
+          { t: "Ministerio de Seguridad", m: "Se mantienen todas las fuentes; el acceso al video queda como hipótesis H7. (21:21)" }]) },
+        preguntas: { titulo: "? Preguntas abiertas", tipo: "postits", color: "amarillo", ancho: "full", items: PI("pq", [
+          "¿Quién autoriza el acceso al video de cada fuente? (H7)", "¿Las áreas actúan sobre un aviso automático, con falsos positivos? (H8)",
+          "¿Qué precisión alcanza la detección desde un vehículo en movimiento? (H3 y H6)", "¿El PMUS menciona el monitoreo de la vía pública?"]) },
+        notas: VIGENCIA("nt") } },
+
+    m1: { num: "1", titulo: "Propósito Transformador Masivo (PTM)", corto: "PTM", tiempo: "Tiempo en equipo 15 a 20 minutos.",
+      indicaciones: "Cada integrante escribe uno o varios PTM en post-its, sin poner su nombre. Leemos todos y unificamos los que digan lo mismo. Votamos: 3 votos por persona. El más votado es el definitivo; si hay empate, elegimos en equipo.",
+      orden: ["previo", "chequear", "candidatos", "ganador", "porque"],
+      secciones: {
+        previo: { titulo: "Previo a la actividad", consigna: "Cada integrante del equipo contesta estas preguntas.", tipo: "pares", cols: ["Pregunta", "Respuesta"], colorA: "amarillo", colorB: "verde", ancho: "full", items: PI("p", [
+          { t: "¿Qué es lo que realmente nos importa?", m: "Que la ciudad se entere de lo que pasa en la calle antes de que alguien tenga que reclamar." },
+          { t: "¿Por qué?", m: "Porque la flota ya recorre todo y solo mira seguridad, mientras la basura, los postes y las luminarias esperan un reclamo." },
+          { t: "¿Cuál es el propósito de nuestra empresa en este mundo?", m: "Que las ciudades se autosanen con los recursos que ya tienen." },
+          { t: "¿Qué haríamos si nunca pudiéramos fallar?", m: "Que cada patrullero de cada ciudad también cuide su calle." },
+          { t: "¿Por qué?", m: "Porque cada ciudad ya tiene la flota y las cámaras: solo falta que vean más que seguridad." },
+          { t: "¿Qué haríamos si recibiésemos diez millones de dólares?", m: "El piloto en Córdoba y el despliegue en las ciudades europeas que deben tener su plan de movilidad (SUMP) para 2027: son 431." }]) },
+        chequear: { titulo: "Cosas a chequear para escribir los post-its", tipo: "reglas", ancho: "mitad", items: PI("k", [
+          "Describe un estado deseable del mundo, la industria o la comunidad.", "¿Es altamente aspiracional?", "¿Es único?", "¿Es masivo?", "¿Es transformador?", "¿Está claro el propósito?", "¿Es apasionante?"]) },
+        candidatos: { titulo: "PTM candidatos", consigna: "Sin votación del equipo: eligió Samo el 12/11.", tipo: "votos", max: 10, ancho: "mitad", items: PI("c", [
+          { t: "Ciudades que se autosanen.", votos: 0, star: true },
+          { t: "Que cada kilómetro que ya recorre una ciudad también la cuide.", votos: 0 },
+          { t: "Ciudades que se observan solas y responden antes del reclamo.", votos: 0 },
+          { t: "Que nada de lo que pasa en la calle quede sin registrar.", votos: 0 }]) },
+        ganador: { titulo: "PTM ganador", tipo: "destacado", ancho: "mitad", items: [{ id: "g0", t: "Ciudades que se autosanen." }] },
+        porque: { titulo: "Por qué lo elegimos", tipo: "texto", ancho: "mitad", items: [{ id: "w0", t: "Retoma la idea que nos guió desde el pivot (“un móvil para autosanar la ciudad”): la ciudad detecta y responde sola, con lo que ya tiene. Elección de Samo, 12/11." }] } } },
+    m2: { num: "2", titulo: "Team Canvas", corto: "Team Canvas", layout: "team", tiempo: "Tiempo aprox. 60 minutos.",
+      indicaciones: "1. Objetivos: qué queremos lograr como grupo (factible, medible y con fecha). 2. Funciones y habilidades: nombre y rol de cada uno. 3. Valores: los principios que compartimos. 4. Propósito: si ya tenemos PTM, va acá. 5. Reglas y actividades: cómo nos comunicamos, decidimos y evaluamos.",
+      orden: ["equipo", "objetivos", "funciones", "proposito", "valores", "reglas"],
+      secciones: {
+        equipo: { titulo: "Datos del equipo", tipo: "chips", ancho: "full", items: PI("e", [{ tag: "Nombre del equipo", t: "Hackaranda" }, { tag: "Producto", t: "Urbis" }, { tag: "Mesa", t: "24" }, { tag: "Fecha", t: "12 y 13 de noviembre de 2026" }]) },
+        objetivos: { titulo: "Objetivos", consigna: "¿Qué queremos lograr como grupo?", tipo: "postits", color: "naranja", ancho: "mitad", items: PI("o", [
+          "Ganar el Demo Day del 13/11.", "Conseguir una reunión con el municipio después del evento.", "Dejar el proceso registrado completo para el formulario oficial (UE e ITC) antes del pitch del 13/11."]) },
+        funciones: { titulo: "Funciones y habilidades", consigna: "¿Qué rol tiene cada uno?", tipo: "postits", color: "celeste", ancho: "mitad", items: PI("f", [
+          "Samo: nexo producto ↔ técnica, arquitectura y harness", "Lauti: técnica, datos, LLM y flujos agénticos", "Diego: técnica y pensamiento sistémico, hardware",
+          "Juani: marca, frontend y el “wow” visual", "Gina: producto y estrategia, mentores y jurado", "Oli: producto y negocio, mercado, financiamiento y pitch"]) },
+        proposito: { titulo: "Propósito", consigna: "Nuestro PTM.", tipo: "postits", color: "rosa", ancho: "mitad", items: PI("pr", ["Ciudades que se autosanen."]) },
+        valores: { titulo: "Valores", consigna: "¿Cuáles son nuestros principios?", tipo: "postits", color: "amarillo", ancho: "mitad", items: PI("v", [
+          { t: "Escuchar y pivotar.", nota: "El feedback de mentores y del test 3+3 cambió el producto" }, { t: "Aprovechar lo que existe.", nota: "Como el producto: sacarle más a lo que ya está" }]) },
+        reglas: { titulo: "Reglas y actividades", consigna: "Salen de AGENTS.md.", tipo: "postits", color: "verde", ancho: "mitad", items: PI("r", [
+          "El repo es la única fuente de verdad.", "Decide el participante; el agente entrevista con opciones.", "Toda decisión va al decision log con sus opciones.",
+          "ESTADO.md es el tablero: cada uno actualiza su fila.", "Cada cambio actualiza la documentación en el mismo commit.", "Medir, no estimar: toda cifra con fuente."]) } } },
+    m3: { num: "3", titulo: "Definir tipo de mercado", corto: "Mercado", tiempo: "Tiempo en equipo 15 a 20 minutos.",
+      indicaciones: "Definir el tipo de mercado del emprendimiento según esta segmentación: existente, resegmentado, nuevo o clonado. Después, justificar la elección.",
+      orden: ["referencia", "pistas", "tipo", "justificacion"],
+      secciones: {
+        referencia: { titulo: "Segmentación de mercados", tipo: "tabla", cols: ["Mercado", "Existente", "Resegmentado", "Nuevo", "Clonado"], ancho: "full", items: PI("r", [
+          { c: ["Clientes", "Conocidos", "Posiblemente conocidos (hipótesis)", "Desconocidos", "Posiblemente conocidos (hipótesis)"] },
+          { c: ["Necesidades", "Rendimiento, mejora", "Mejor posicionamiento", "Mejoramiento transformacional", "Versión local"] },
+          { c: ["Competidores", "Muchos", "Muchos o pocos", "Ninguno", "Ninguno"] },
+          { c: ["Riesgos", "Cuota de mercado, venta y distribución", "Lograr la definición de producto y mercado", "Desconocimiento del mercado", "Juzgar mal las necesidades locales"] }]) },
+        pistas: { titulo: "Nuestro caso", tipo: "pares", cols: ["Característica", "Urbis"], colorA: "blanco", colorB: "verde", ancho: "full", items: PI("s", [
+          { t: "Clientes", m: "Municipios que monitorean la ciudad con flota propia; en Córdoba, la Secretaría de Movilidad y COYS. Beneficiario: el vecino." },
+          { t: "Necesidades", m: "Enterarse antes del reclamo, sin sacar otro vehículo a la calle, y alimentar con datos el Observatorio de Movilidad del PMUS." },
+          { t: "Competidores", m: "Hoy, el reclamo del vecino y las recorridas de cada área. Afuera, relevamiento vial con cámaras en vehículos municipales (por ejemplo, vialytics en Alemania, a verificar)." },
+          { t: "Riesgos", m: "Acceso al video de cada fuente (H7), precisión de la detección en movimiento (H3 y H6) y que las áreas actúen sobre un aviso automático (H8). Privacidad: Solo se envían los frames de cada detección, nunca video, con caras y patentes pixeladas (propuesta, H11)." }]) },
+        tipo: { titulo: "Tipo de mercado", tipo: "destacado", ancho: "mitad", items: [{ id: "t0", t: "Resegmentado" }] },
+        justificacion: { titulo: "Justificación", tipo: "texto", ancho: "mitad", items: [{ id: "j0", t: "El relevamiento de incidencias urbanas ya existe: hoy depende del reclamo del vecino y de las recorridas de cada área. Urbis lo reposiciona sobre el patrullaje que ya circula: cada km recorrido pasa a detectar, consolidar y derivar incidencias, y la gestión de cada una mejora con un ticket por área y la verificación en la próxima pasada. Decisión de Samo, 12/11." }] } } },
+    m4: { num: "4", titulo: "Identificar abundancia para apalancarse", corto: "Abundancia", tiempo: "Tiempo en equipo 40 a 60 minutos.",
+      indicaciones: "Dónde hay abundancia y cómo nos apalancamos en ella. A la izquierda, lo que sobra o ya existe; a la derecha, la oportunidad que nos abre.",
+      orden: ["abundancias"],
+      secciones: {
+        abundancias: { titulo: "Abundancias y oportunidades", tipo: "pares", cols: ["Abundancia", "Oportunidad que genera"], colorA: "lila", colorB: "lila", ancho: "full", items: PI("a", [
+          { t: "Patrulleros y móviles que recorren la ciudad todo el día.", m: "Detectar incidencias sin sumar un solo km: el aprovechamiento de la flota pasa de 0 % a hasta 100 %." },
+          { t: "Cámaras en cuatro fuentes: COYS, Cordobeses en Alerta, Guardia Urbana y móviles policiales.", m: "Una ciudad viva: todo vehículo con cámara suma observaciones." },
+          { t: "GPS en los recorridos.", m: "Ubicar cada incidencia y medir qué parte de la ciudad está cubierta." },
+          { t: "Modelos de visión livianos que pueden correr a bordo (YOLO11n, a evaluar).", m: "A futuro, detectar en el móvil y enviar solo metadatos livianos y el frame de cada detección, pixelado." },
+          { t: "Planes y fondos de la UE: el PMUS de Córdoba (600.000 €) y su Observatorio de Movilidad.", m: "Un canal para implementar el piloto y un destino para los datos." },
+          { t: "431 ciudades de la UE que deben tener su plan de movilidad (SUMP) para 2027.", m: "Mercado para escalar con el mismo modelo.", nota: "Supuesto: que paguen por esto" }]) } } },
+    m5a: { num: "5A", titulo: "Diseñar Business Model Canvas", corto: "Business Model", layout: "bmc", tiempo: "",
+      indicaciones: "A quién le servimos, qué le ofrecemos, cómo llegamos, qué necesitamos y cómo se sostiene.",
+      orden: ["socios", "actividades", "recursos", "propuesta", "relacion", "canales", "segmentos", "costos", "ingresos"],
+      secciones: {
+        socios: { titulo: "Socios clave", tipo: "postits", color: "amarillo", items: PI("so", [
+          "Secretaría de Movilidad de Córdoba (PMUS)", "COYS, área de monitoreo municipal", "Cordobeses en Alerta, Guardia Urbana y Policía de Córdoba (fuentes)",
+          "UE · EUROCLIMA · AFD · MobiliseYourCity", { t: "Universidades (UTN, UNC)", nota: "Para Horizon Europe, en consorcio" }]) },
+        actividades: { titulo: "Actividades clave", tipo: "postits", color: "amarillo", items: PI("ac", [
+          "Detectar incidencias con visión por computadora (simulada en el MVP).", "Consolidar observaciones en incidencias, sin duplicados.", "Derivar el ticket al área responsable.", "Mostrar el mapa de incidencias, las zonas de calor y el impacto."]) },
+        recursos: { titulo: "Recursos clave", tipo: "postits", color: "amarillo", items: PI("re", [
+          "Modelo de detección entrenado para Córdoba.", "Módulo de cómputo chico en cada móvil.", "Backend con base geoespacial (PostGIS).", "Acceso a las cámaras y recorridos de las fuentes."]) },
+        propuesta: { titulo: "Propuesta de valor", tipo: "postits", color: "naranja", items: PI("pv", [
+          "Enterarse antes del reclamo, con la flota que ya circula.", "Un aviso directo por incidencia al área que resuelve.", "Más servicio por cada km: aprovechamiento de 0 % a hasta 100 %."]) },
+        relacion: { titulo: "Relación con clientes", tipo: "postits", color: "amarillo", items: PI("rc", ["Convenio de piloto con el municipio.", "Panel con vista general para COYS y tickets para cada área."]) },
+        canales: { titulo: "Canales", tipo: "postits", color: "amarillo", items: PI("ca", [
+          "Reunión y convenio con la Secretaría de Movilidad.", { t: "Red MobiliseYourCity para llegar a otros municipios.", nota: "Supuesto" }]) },
+        segmentos: { titulo: "Segmentos de clientes", tipo: "postits", color: "verde", items: PI("sc", [
+          "Municipios que monitorean con flota propia.", "Áreas que resuelven: higiene urbana, alumbrado, vía pública.", "Vecinos (beneficiarios, no usuarios)."]) },
+        costos: { titulo: "Estructura de costos", consigna: "De la arquitectura del sistema. Sin montos: no están estimados.", tipo: "postits", color: "rosa", items: PI("co", [
+          "A futuro, módulo de cómputo a bordo por móvil (~5–10 W, valor de referencia sin medir).", "Conectividad (HTTPS o MQTT, por definir) y servidor con API REST.",
+          "Base geoespacial PostgreSQL/PostGIS, almacenamiento de la evidencia y mapa de calor.", "Entrenamiento y etiquetado del dataset de incidencias de Córdoba.", "Integración con los canales de cada área, capacitación y soporte."]) },
+        ingresos: { titulo: "Fuentes de ingreso", tipo: "postits", color: "celeste", items: PI("in", [
+          "Piloto: lo paga el municipio, o es sin costo al principio.", "Para el municipio, costo mínimo: ahorra inspecciones y reportes (sin medir: lo mide el piloto).",
+          "Siguiente etapa: el municipio pide fondos UE (EUROCLIMA, AFD, MobiliseYourCity) para implementar el PMUS."]) } } },
+    m5b: { num: "5B", titulo: "Diseñar Value Proposition Canvas", corto: "Propuesta de valor", layout: "vpc", tiempo: "Tiempo en equipo 40 minutos.",
+      indicaciones: "A la derecha, el cliente (municipio y vecino): qué trabajos tiene que hacer, qué le frustra y qué le alegraría. A la izquierda, Urbis: qué ofrece, qué frustraciones alivia y qué alegrías crea.",
+      orden: ["productos", "creadores", "aliviadores", "trabajos", "alegrias", "frustraciones", "cadena"],
+      secciones: {
+        productos: { titulo: "Productos y servicios", tipo: "postits", color: "amarillo", items: PI("pr", [
+          "Detección con visión por computadora (simulada en el MVP).", "Mapa de incidencias y zonas de calor (atención y cobertura).", "Tickets con aviso automático al área responsable.", "Acciones desde el ticket: aviso manual, ruta sugerida, plan de barrida."]) },
+        creadores: { titulo: "Creadores de alegrías", tipo: "postits", color: "verde", items: PI("cr", [
+          "Aprovechamiento de la flota: de 0 % a hasta 100 %.", "Datos de la calle para el Observatorio de Movilidad.", "Verificación automática en la próxima pasada."]) },
+        aliviadores: { titulo: "Aliviadores de frustraciones", tipo: "postits", color: "rosa", items: PI("al", [
+          "Aviso antes del reclamo.", "Ningún área saca otro vehículo para buscar el problema.", "Un ticket por incidencia, sin duplicados.", "Solo se envían los frames de cada detección, nunca video, con caras y patentes pixeladas (propuesta, H11)."]) },
+        trabajos: { titulo: "Trabajos del cliente", tipo: "postits", color: "amarillo", items: PI("tr", [
+          "Mantener la ciudad en condiciones (municipio).", "Responder los reclamos de los vecinos (municipio).", "Usar bien el combustible de la flota (municipio).", "Moverse seguro por su barrio (vecino)."]) },
+        alegrias: { titulo: "Alegrías", tipo: "postits", color: "verde", items: PI("ag", ["Saber antes que el vecino.", "Mostrar resultados del plan de movilidad.", "Ver la calle arreglada sin tener que reclamar (vecino)."]) },
+        frustraciones: { titulo: "Frustraciones", tipo: "postits", color: "rosa", items: PI("fr", [
+          { tag: "Movilidad", t: "La flota recorre toda la ciudad y solo sirve a seguridad." },
+          { tag: "Movilidad", t: "Cada área sale con su vehículo a buscar el problema." },
+          { tag: "Residuos", t: "La basura se acumula hasta que un vecino reclama." },
+          { tag: "Vía pública", t: "Postes caídos y 66.000 reclamos de alumbrado en dos años." },
+          { tag: "Datos", t: "Nadie sabe si un problema se resolvió." }]) },
+        cadena: { titulo: "Cómo se encadena el problema", tipo: "pasos", ancho: "full", items: PI("ch", [
+          "La flota recorre la ciudad con cámaras, pero solo mira seguridad.", "Lo que se rompe o se acumula nadie lo registra.",
+          "El municipio se entera por reclamo y cada área sale a buscar el problema.", "Resultado: más km, más combustible, respuestas tarde y vecinos expuestos al riesgo."]) } } },
+    m6: { num: "6", titulo: "Definir el cronograma para aplicar el proceso ágil Exo Launchpad", corto: "Cronograma", tiempo: "Tiempo en equipo 30 minutos.",
+      indicaciones: "Cuándo hacemos cada ceremonia del proceso ágil. El hackathon funcionó como un sprint.",
+      orden: ["crono", "que"],
+      secciones: {
+        crono: { titulo: "Cronograma: el hackathon como sprint", tipo: "pares", cols: ["Actividad", "Cronograma"], colorA: "amarillo", colorB: "verde", ancho: "full", items: PI("cg", [
+          { t: "Sprint Planning", m: "Kickoff del 12/11 a la mañana: elegimos problema e idea (bloque rojo, 10:05–12:05)." },
+          { t: "Daily meetings", m: "Checkpoints del 12/11: 12:30 (problema congelado), 14:35 (prototipo), 15:10 (test 3+3), 15:30 (pitch flash), ~18:00 (diagramas) y la construcción de la noche; el 13/11 a la mañana, ensayo." },
+          { t: "Sprint Review", m: "Pitch del Demo Day, 13/11 desde las 10:45 (ronda final desde las 13:15)." },
+          { t: "Retrospective", m: "Después del Demo Day, el 13/11." }]) },
+        que: { titulo: "Qué es cada una", tipo: "qa", ancho: "full", items: PI("q", [
+          { t: "Sprint Planning", m: "Se arma el sprint backlog con tres estados: TO DO (pendientes), WIP (en curso) y DONE (terminadas). Lo mantiene el equipo." },
+          { t: "Daily meetings", m: "15 minutos como máximo. Cada uno responde: qué hice desde la última reunión, qué voy a hacer y qué impedimentos tengo." },
+          { t: "Sprint Review", m: "El último día del sprint se muestran las tareas terminadas al coach, que propone ajustes al product backlog." },
+          { t: "Retrospective", m: "El equipo analiza cómo trabajó y qué obstáculos le impiden avanzar, para irlos eliminando." }]) } } },
+    m7: { num: "7", titulo: "Realizar un bosquejo o demo del producto", corto: "Demo", tiempo: "Tiempo en equipo máximo 8 horas.",
+      indicaciones: "En el pitch, la demo se narra sobre el video de la landing (detección con la cámara y después el mapa con datos simulados, decision log 23:55). El prototipo interactivo está en frontend/: se levanta con npm run dev y recargar la página reinicia la secuencia automática.",
+      orden: ["pasos", "pantallas", "pautas", "preguntas", "aclaracion"],
+      secciones: {
+        pasos: { titulo: "Qué muestra la demo, paso a paso", tipo: "pasos", ancho: "full", items: PI("ps", [
+          "Landing de Urbis: el video intercala tres detecciones simuladas (bache, rama caída y contenedor rebalsado) con el mapa, el ticket y la acción de cada una.",
+          "“Abrir mapa completo” lleva a /#mapa: el mapa 3D de Córdoba con 194 tickets simulados, en la vista Incidencias.",
+          "La secuencia corre sola: se publica un ticket, otra pasada suma un avistamiento, sale el aviso automático al área y una pasada de verificación lo deja “posiblemente resuelto”.",
+          "La barra superior filtra por tipo, estado y área; al pasar sobre un marcador se ven el tipo, la ubicación y el estado.",
+          "Cada marcador abre una tarjeta sobre el mapa con foto ilustrativa, gravedad, área responsable, historial (automático o manual) y acciones; se cierra con Escape.",
+          "Acciones desde el ticket: aviso manual, ruta sugerida para el contenedor rebalsado (recorrido fijo y desvío) y plan de barrida para residuos o ramas.",
+          "Zonas de calor: rojo con tickets activos, verde para lo observado sin tickets y gris sin observación."]) },
+        pantallas: { titulo: "Pantallas de la demo", tipo: "postits", color: "blanco", numerar: true, ancho: "mitad", items: PI("pa", [
+          "Landing con el video de detección", "Mapa 3D · Incidencias", "Detalle del ticket", "Ruta sugerida o plan de barrida", "Zonas de calor"]) },
+        pautas: { titulo: "Pautas de la demo", tipo: "reglas", ancho: "mitad", items: PI("pt", ["Tiene que ser realizable.", "Tiene que parecer real.", "Tiene que minimizar el desperdicio.", "Tiene que usar datos de aspecto real."]) },
+        preguntas: { titulo: "Preguntas que nos van a hacer", tipo: "circulos", ancho: "full", items: PI("fq", [
+          { t: "¿Y la privacidad?", m: "Nunca video: solo el frame de cada detección, con caras y patentes pixeladas (propuesta)." },
+          { t: "¿Suma hardware?", m: "A futuro, solo un módulo de cómputo chico por móvil; ni vehículos ni cámaras nuevas." },
+          { t: "¿Quién lo paga?", m: "Costo mínimo para el municipio; y ya existen iniciativas de la UE en Córdoba (PMUS)." },
+          { t: "¿Funciona de verdad?", m: "Los tickets son simulados; la precisión la mide el piloto (H3 y H6)." }]) },
+        aclaracion: { titulo: "Aclaración", tipo: "nota", ancho: "full", items: PI("ac", [
+          "Los tickets, la cobertura y las coordenadas del prototipo son simulados.", "/#mapa/deteccion abre el ticket CBA-104 del contenedor que aparece en el video."]) } } },
+    m8: { num: "8", titulo: "Métricas de problema", corto: "Métricas", tiempo: "Tiempo en equipo 20 minutos.",
+      indicaciones: "Qué métricas usamos y qué valores tienen que alcanzar para dar por validado el piloto.",
+      orden: ["ejemplo", "metricas"],
+      secciones: {
+        ejemplo: { titulo: "Ejemplo", tipo: "nota", ancho: "full", items: PI("ej", ["Cantidad de entrevistas de problema a realizar (mínimo 10) y resultado esperado de éxito (el 80 % comparte el problema)."]) },
+        metricas: { titulo: "Métricas del piloto", consigna: "Principal: aprovechamiento de la flota (22:05). Secundaria: km reutilizados (15:10). Metas: propuesta conservadora elegida por Samo el 12/11.", tipo: "tabla", cols: ["Problema", "Mejora", "Métrica", "Meta"], ancho: "full", items: PI("mt", [
+          { c: ["La flota solo sirve a seguridad", "Cada km también cuida la ciudad", "Aprovechamiento de la flota = km con Urbis activo ÷ km totales", "≥ 30 % de la flota piloto"] },
+          { c: ["Combustible para un solo fin", "Ni un litro ni un km más", "Km reutilizados, con litros y CO₂ equivalentes", "Se reporta, sin umbral"] },
+          { c: ["Detección incierta", "Detecciones confiables", "% de detecciones correctas (revisión humana)", "≥ 70 %"] },
+          { c: ["La ciudad se entera tarde", "Aviso antes del reclamo y verificación automática", "Tiempo de resolución (de la detección a la pasada que ya no lo ve)", "Medido en las 4 semanas del piloto"] },
+          { c: ["Cada área sale a buscar el problema", "Menos vehículos en la calle", "Recorridos de inspección evitados", "≥ 1 por semana por área"] }]) } } }
+  };
+  function localDb() {
+    const KEY = "lienzo-mesa24-v3"; let store = null;
+    try { store = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    if (!store || typeof store !== "object") store = clone(DATOS);
+    for (const k in DATOS) if (!store[k]) store[k] = clone(DATOS[k]);
+    const subs = [], save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+    const snap = () => ({ docs: Object.keys(store).map((id) => ({ id, exists: true, data: () => store[id] })), docChanges: () => [], metadata: { fromCache: false } });
+    const emit = () => { const s = snap(); subs.forEach((f) => f(s)); };
+    return { collection: () => ({
+      doc: (id) => ({
+        set: async (d) => { store[id] = clone(d); save(); emit(); },
+        update: async (p) => { const d = store[id]; if (!d) { const e = new Error("x"); e.code = "invalid_argument"; throw e; }
+          Object.keys(p).forEach((k) => { if (k === "secciones") Object.assign(d.secciones, clone(p.secciones)); else d[k] = clone(p[k]); }); save(); emit(); } }),
+      onSnapshot: (f) => { subs.push(f); setTimeout(() => f(snap()), 0); return () => {}; } }) };
+  }
+  async function start() {
+    let db = null;
+    try { db = window.claude && await claude.use("db"); } catch (e) { db = null; }
+    if (!db) { db = localDb(); S.okTxt = "Guardado en este navegador"; }
+    S.db = db; S.col = db.collection("marcos");
+    if (window.claude) try { const u = await claude.use("user"); const c = u ? await u.can("data.write") : null; S.canWrite = c !== false; } catch (e) {}
+    applyWriteAccess();
+    try { if (S.canWrite && sessionStorage.getItem("lienzo-edit") === "1") setEdit(true); } catch (e) {}
+    const timer = setTimeout(() => { if (!S.loaded) setEstado("Sin conexión al guardado", "err"); }, 10000);
+    S.col.onSnapshot((snap) => {
+      snap.docs.forEach((d) => {
+        if (!d.exists) return;
+        const data = clone(d.data());
+        if (editingInside(d.id) || S.dirty[d.id] || S.saving) S.pendingRemote[d.id] = data; else S.docs[d.id] = norm(data);
+      });
+      snap.docChanges().forEach((ch) => { if (ch.type === "removed") delete S.docs[ch.doc.id]; });
+      if (!snap.metadata.fromCache) {
+        clearTimeout(timer); S.loaded = true;
+        if (!S.seeded && S.canWrite) { S.seeded = true; ORDEN.forEach((k) => { if (!S.docs[k] && DATOS[k]) S.col.doc(k).set(clone(DATOS[k])).catch(() => {}); }); }
+        if (!S.saving && !Object.keys(S.dirty).length) setEstado(S.canWrite ? S.okTxt : "Solo lectura", "ok");
+      }
+      if (!editingInside(S.cur)) render(); else renderTabs();
+    }, (e) => { clearTimeout(timer); setEstado(e && e.code === "revoked" ? "Sin acceso al guardado" : "Sin conexión al guardado", "err"); });
+  }
+  start();
+})();
+</script>

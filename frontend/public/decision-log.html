@@ -1,0 +1,587 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Decision log · Urbis</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Bitácora: un hero de carretera arriba; debajo, un índice de días a la izquierda
+   y las decisiones como línea de tiempo a la derecha. Tema oscuro fijo (marca Urbis). */
+:root {
+  --bg: #11191C;        /* Asfalto */
+  --panel: #19252B;     /* Pizarra */
+  --panel-2: #1F2E35;
+  --fg: #EAF0F0;        /* Niebla */
+  --fg-2: #C5D0D3;
+  --muted: #8E9FA5;
+  --faint: #66787E;
+  --line: rgba(234, 240, 240, .12);
+  --lima: #DFF691;      /* Lima: acción y selección */
+  --ambar: #D79939;     /* Ámbar */
+  --oliva: #B2A638;     /* Oliva */
+  --verde: #5FAE94;     /* Verde de marca, aclarado para leer sobre oscuro */
+  --terra: #E0785E;     /* Terracota de marca, aclarada para leer sobre oscuro */
+  --display: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 1rem/1.6 var(--display);
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--bg);
+}
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Level colors: one token per level, read by pills, dots and timeline marks. */
+[data-lvl="core"] { --c: var(--lima); }
+[data-lvl="producto"] { --c: var(--ambar); }
+[data-lvl="detalle"] { --c: var(--verde); }
+[data-lvl="pitch"] { --c: var(--terra); }
+
+/* Hero */
+.hero {
+  position: relative;
+  overflow: hidden;
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+  padding-top: calc(env(safe-area-inset-top, 0px) + 3.5rem);
+  padding-bottom: 3.25rem;
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgba(223, 246, 145, .10), transparent 60%),
+    var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 8px;
+  background: repeating-linear-gradient(90deg, var(--lima) 0 42px, transparent 42px 78px);
+  opacity: .5;
+}
+.eyebrow {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .7rem;
+  margin: 0 0 1.4rem;
+  font: 500 .78rem/1.2 var(--mono);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--lima);
+}
+.eyebrow .sep { width: 28px; height: 2px; background: var(--lima); opacity: .6; }
+h1 {
+  margin: 0;
+  max-width: 14ch;
+  font: 800 clamp(2.9rem, 8.5vw, 6rem)/.92 var(--display);
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.lead {
+  max-width: 56ch;
+  margin: 1.6rem 0 0;
+  font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  margin: 3rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.stat { padding: 1rem 1rem 0 0; }
+.stat dt {
+  display: flex; align-items: center; gap: .5rem;
+  font: 500 .7rem/1.2 var(--mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.stat dt i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.stat dd {
+  margin: .45rem 0 0;
+  font: 700 2.5rem/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barra de filtros */
+.bar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.bar .wrap {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .6rem;
+  padding-top: .85rem; padding-bottom: .85rem;
+}
+.search { position: relative; flex: 1 1 240px; min-width: 0; }
+.search input,
+.owner select {
+  width: 100%;
+  min-height: 40px;
+  font: 400 .95rem var(--display);
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: .5rem 1rem;
+}
+.search input { padding-left: 2.5rem; }
+.search svg {
+  position: absolute; left: .95rem; top: 50%; transform: translateY(-50%);
+  width: 16px; height: 16px;
+  fill: none; stroke: var(--muted); stroke-width: 2;
+}
+.owner { flex: 0 1 230px; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.chip {
+  display: inline-flex; align-items: center; gap: .45rem;
+  min-height: 40px;
+  padding: .5rem .85rem;
+  font: 500 .88rem/1 var(--display);
+  color: var(--fg-2);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--muted)); }
+.chip:hover { border-color: var(--fg-2); }
+.chip[aria-pressed="true"] { background: var(--lima); border-color: var(--lima); color: var(--bg); }
+.chip[aria-pressed="true"] i { background: var(--bg); }
+:focus-visible { outline: 2px solid var(--lima); outline-offset: 2px; }
+
+/* Diseño principal */
+.layout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 3rem;
+  align-items: start;
+  padding-top: 2.25rem;
+  padding-bottom: 3rem;
+}
+.side { position: sticky; top: 8.5rem; }
+.side h2 {
+  margin: 0 0 .9rem;
+  font: 600 .7rem/1 var(--mono);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.days { list-style: none; margin: 0 0 2.4rem; padding: 0; display: grid; gap: .25rem; }
+.days a {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: .6rem .7rem;
+  color: var(--fg-2);
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+.days a:hover { background: var(--panel); border-color: var(--line); }
+.days b { display: block; font: 700 1.35rem/1.1 var(--display); color: var(--fg); font-variant-numeric: tabular-nums; }
+.days small { display: block; font: 400 .74rem/1.4 var(--mono); color: var(--muted); }
+.days .n { font: 600 .95rem var(--mono); color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.rules { padding-top: 1.4rem; border-top: 1px solid var(--line); }
+.rules dl { display: grid; gap: 1.05rem; margin: 0; }
+.rules dt { display: flex; align-items: center; gap: .5rem; }
+.rules dd { margin: .3rem 0 0; font-size: .9rem; line-height: 1.5; color: var(--muted); }
+.rules .note { margin: 1.3rem 0 0; font-size: .88rem; line-height: 1.5; color: var(--muted); }
+
+.feed { min-width: 0; }
+.status {
+  margin: 0 0 1.5rem;
+  font: 500 .8rem/1.4 var(--mono);
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+
+/* Días */
+.day { scroll-margin-top: 9rem; }
+.day + .day { margin-top: 3.5rem; }
+.day-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem;
+  margin-bottom: 1.6rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.day-head h2 {
+  margin: 0;
+  font: 800 2.2rem/1 var(--display);
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+}
+.day-head p { margin: 0; font: 400 .84rem/1.4 var(--mono); color: var(--muted); }
+.day-head .count { margin-left: auto; font: 500 .84rem/1.4 var(--mono); color: var(--muted); }
+
+/* Línea de tiempo */
+.timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 6px; top: .6rem; bottom: .6rem;
+  width: 2px;
+  background: var(--line);
+}
+.item {
+  position: relative;
+  margin: 0 0 1rem;
+  padding-left: 2.2rem;
+  scroll-margin-top: 9rem;
+}
+.item::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 1.35rem;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 4px var(--bg);
+}
+
+.card {
+  padding: 1.1rem 1.25rem 1.2rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  transition: border-color .2s ease;
+}
+.card:hover { border-color: rgba(234, 240, 240, .24); }
+.item:target .card { border-color: var(--lima); }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; }
+.time {
+  font: 500 .82rem/1 var(--mono);
+  color: var(--fg-2);
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+}
+.time.none { color: var(--faint); }
+.pill {
+  padding: .32rem .48rem .3rem;
+  font: 600 .68rem/1 var(--mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--c);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+}
+.tag {
+  padding: .32rem .48rem .3rem;
+  font: 500 .66rem/1 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  border-radius: 3px;
+}
+.who { display: flex; align-items: center; gap: .5rem; min-width: 0; margin-left: auto; font-size: .92rem; }
+.who small { color: var(--muted); font-size: .82rem; }
+.avatar {
+  flex: none;
+  display: grid; place-items: center;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font: 700 .8rem/1 var(--display);
+  color: var(--lima);
+}
+.perma { font: 500 .78rem/1 var(--mono); color: var(--faint); text-decoration: none; }
+.perma:hover { color: var(--lima); }
+.decision {
+  margin: .9rem 0 1rem;
+  font: 600 1.25rem/1.32 var(--display);
+  color: var(--fg);
+  text-wrap: pretty;
+}
+.label {
+  margin: 0 0 .55rem;
+  font: 600 .66rem/1 var(--mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.opts { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1.1rem; padding: 0; list-style: none; }
+.opts li {
+  padding: .3rem .6rem;
+  font-size: .9rem;
+  line-height: 1.35;
+  color: var(--fg-2);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.none { margin: 0 0 1.1rem; font-size: .9rem; font-style: italic; color: var(--faint); }
+.why { margin: 0; max-width: 68ch; font-size: .98rem; line-height: 1.6; color: var(--fg-2); text-wrap: pretty; }
+code {
+  padding: .05em .3em;
+  font: 500 .88em var(--mono);
+  color: var(--lima);
+  background: rgba(223, 246, 145, .08);
+  border-radius: 3px;
+}
+strong { color: var(--fg); font-weight: 700; }
+.ref { color: var(--fg); border-bottom: 1px dotted var(--muted); }
+
+.empty {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+}
+.empty[hidden] { display: none; }
+.btn {
+  margin-top: 1rem;
+  min-height: 40px;
+  padding: .55rem 1.1rem;
+  font: 600 .9rem var(--display);
+  color: var(--bg);
+  background: var(--lima);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+footer { border-top: 1px solid var(--line); }
+footer .wrap { padding-top: 1.6rem; padding-bottom: 2.6rem; }
+footer p { margin: 0; max-width: 80ch; font: 400 .8rem/1.6 var(--mono); color: var(--muted); }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .side { position: static; }
+  .days { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .who { margin-left: 0; width: 100%; }
+  .day-head .count { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Urbis · Hack to the Future 2026 <span class="sep" aria-hidden="true"></span> Decision log</p>
+    <h1>Bitácora de decisiones</h1>
+    <p class="lead">Cada decisión del equipo con su fecha y hora, las opciones que se consideraron y el motivo. Lo que no se eligió también queda escrito.</p>
+    <dl class="stats" id="stats"></dl>
+  </div>
+</header>
+
+<nav class="bar" aria-label="Filtros">
+  <div class="wrap">
+    <label class="search">
+      <span class="sr">Buscar</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+      <input id="q" type="search" placeholder="Buscar en decisiones, opciones o motivos" autocomplete="off">
+    </label>
+    <div class="chips" id="lvl" role="group" aria-label="Nivel">
+      <button type="button" class="chip" data-filter="all" aria-pressed="true">Todas</button>
+      <button type="button" class="chip" data-filter="core" data-lvl="core" aria-pressed="false"><i aria-hidden="true"></i>core</button>
+      <button type="button" class="chip" data-filter="producto" data-lvl="producto" aria-pressed="false"><i aria-hidden="true"></i>producto</button>
+      <button type="button" class="chip" data-filter="detalle" data-lvl="detalle" aria-pressed="false"><i aria-hidden="true"></i>detalle</button>
+      <button type="button" class="chip" data-filter="pitch" data-lvl="pitch" aria-pressed="false"><i aria-hidden="true"></i>pitch</button>
+    </div>
+    <label class="owner">
+      <span class="sr">Quién</span>
+      <select id="who"></select>
+    </label>
+  </div>
+</nav>
+
+<main class="wrap layout" lang="es">
+  <aside class="side">
+    <h2>Días</h2>
+    <ul class="days" id="days"></ul>
+    <section class="rules" aria-labelledby="rules-h">
+      <h2 id="rules-h">Cómo se escribe</h2>
+      <dl>
+        <div data-lvl="core">
+          <dt><span class="pill">core</span></dt>
+          <dd>Problema, alcance, arquitectura, stack, marca, modelo de financiamiento. Va al pitch o a un entregable. Las opciones consideradas son obligatorias.</dd>
+        </div>
+        <div data-lvl="producto">
+          <dt><span class="pill">producto</span></dt>
+          <dd>Cómo se comporta algo para el usuario. Opciones si las hubo.</dd>
+        </div>
+        <div data-lvl="detalle">
+          <dt><span class="pill">detalle</span></dt>
+          <dd>Ajustes menores. Una línea alcanza.</dd>
+        </div>
+        <div data-lvl="pitch">
+          <dt><span class="pill">pitch</span></dt>
+          <dd>Aparece en el log, pero las reglas todavía no lo definen.</dd>
+        </div>
+      </dl>
+      <p class="note">No se borra una entrada. Si una decisión se revierte, otra la reemplaza y la cita. Los cambios de código van en el mensaje del commit.</p>
+    </section>
+  </aside>
+
+  <div class="feed">
+    <p class="status" id="count" aria-live="polite"></p>
+    <div id="main"></div>
+    <div class="empty" id="empty" hidden>
+      <p>Ninguna decisión coincide con el filtro.</p>
+      <button type="button" class="btn" id="reset">Quitar filtros</button>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Generado a partir de <code>harness/decision-log.md</code>, en el orden del archivo. Las referencias a otros archivos del repo aparecen como texto subrayado, sin enlace.</p>
+  </div>
+</footer>
+
+<script type="application/json" id="data">[{"n":1,"date":"7/11","time":"","lvl":"core","dec":"Fase 0 sin roles; después, dos frentes (técnica y producto, marca y pitch) con Samo como nexo","opt":"Roles fijos desde el inicio · Todos hacen todo","why":"Explorar juntos evita sesgar el problema; separarse después evita el cambio de contexto entre programar y pensar el pitch","who":"Equipo"},{"n":2,"date":"7/11","time":"","lvl":"core","dec":"Un monorepo que también es vault de Obsidian, como única fuente de verdad técnica y creativa","opt":"Obsidian aparte del repo · Figma + docs sueltos","why":"Un solo lugar para que personas y agentes tengan todo el contexto; en NextWave la marca quedó freestyle por no tener fuente","who":"Equipo"},{"n":3,"date":"12/11","time":"","lvl":"core","dec":"Harness: `AGENTS.md` canónico (`CLAUDE.md` lo importa), `ESTADO.md` como tablero vivo y decision log con opciones y nivel","opt":"Copiar el harness de NextWave tal cual","why":"En NextWave `CLAUDE.md` y `AGENTS.md` se duplicaron y se contradijeron (Tailwind y axios contra CSS y fetch); el log llegó a 89 entradas sin opciones y hubo que reconstruirlas para el formulario","who":"Samo"},{"n":4,"date":"12/11","time":"","lvl":"core","dec":"Vertical y problema abiertos hasta el kickoff","opt":"Llegar con residuos elegido","why":"El objetivo es descubrir un problema que no conocemos; elegir antes sesga","who":"Equipo"},{"n":5,"date":"12/11","time":"","lvl":"detalle","dec":"El Oso no se suma: el equipo queda en 6 (Samo, Lauti, Diego, Juani, Gina, Oli)","opt":"—","why":"Confirmado por Samo","who":"Samo"},{"n":6,"date":"12/11","time":"","lvl":"core","dec":"Los agentes entrevistan a los participantes con opción múltiple y nunca deciden por ellos","opt":"El agente propone y la persona aprueba · El agente decide los detalles solo","why":"Sacar la máxima creatividad y razonamiento de cada uno; quien decide es el participante","who":"Samo"},{"n":7,"date":"12/11","time":"","lvl":"core","dec":"Antes de codear, dos diagramas HTML en `harness/arquitectura/`: arquitectura de la solución y recorrido del usuario, aprobados por cada dueño de nodo y por Samo","opt":"Aprobación de todo el equipo · Solo Samo · Diagramas de flujo del equipo y de contratos","why":"Que cada uno entienda qué se construye y dónde aporta al flujo, sin bloquear a todo el equipo en cada aprobación","who":"Samo"},{"n":8,"date":"12/11","time":"","lvl":"core","dec":"La guía oficial se integra como `guia-oficial.md`: resumen fiel más una tabla de cómo la cumple el método; `evento.md` toma la agenda oficial","opt":"Fundirla en `evento.md` · Resumen + PDF original en el repo","why":"Separar lo oficial de lo nuestro deja ver cada choque y cómo se resolvió","who":"Samo"},{"n":9,"date":"12/11","time":"","lvl":"core","dec":"Las reglas oficiales mandan sobre el método; si una es ambigua, se consulta al staff y se anota acá","opt":"Mandan siempre, sin excepción · Caso por caso","why":"El método nos hizo ganar NextWave, pero acá el jurado evalúa también el proceso que pide la organización","who":"Samo"},{"n":10,"date":"12/11","time":"","lvl":"core","dec":"En el bloque azul del día 1 se arma un recorrido simulado para el test 3+3 y el pitch flash; los diagramas se aprueban antes de la noche y la demo real se construye a la noche","opt":"Diagramas primero y demo real desde el bloque azul · Prototipo en papel y código solo a la noche","why":"Cumple la agenda oficial (prototipar y testear el día 1) sin saltear la aprobación de diagramas antes de codear","who":"Samo"},{"n":11,"date":"12/11","time":"","lvl":"core","dec":"Ideas, hipótesis, pruebas y resultados van en `proceso.md`; el decision log sigue solo con decisiones","opt":"Ampliar el decision log con tipos de fila · Un archivo por cosa","why":"La guía exige registrar todo, incluidas las ideas descartadas, sin mezclarlo con las decisiones","who":"Samo"},{"n":12,"date":"12/11","time":"","lvl":"core","dec":"Regla en `AGENTS.md`: todo cambio en el repo actualiza, en el mismo commit, toda la documentación afectada, incluido `research/README.md`","opt":"Dejarlo a criterio de cada uno","why":"Mañana varias personas suman research y código en paralelo; sin la regla, el harness queda viejo en horas","who":"Samo"},{"n":13,"date":"12/11","time":"","lvl":"detalle","dec":"README como esqueleto con la estructura de NextWave, sin firma de equipo hasta el kickoff","opt":"README de harness con huecos · README del método","why":"Todavía no hay producto ni nombre","who":"Samo"},{"n":14,"date":"12/11","time":"22:35","lvl":"core","dec":"Detección MVP híbrida sobre frames preparados: YOLO11n real para clases con pesos disponibles (residuos/baches) + YOLO-World open-vocabulary para clases nuevas (`poste_caido`, `luminaria_apagada_rota`, `semaforo_danado`), con respaldo precargado/mockeado","opt":"Único YOLO11n entrenado de cero · Solo fixtures precargados · VLM en backend","why":"Entrenar 8+ clases visuales distintas desde cero no es viable en el tiempo del hackathon; YOLO-World cubre clases nuevas sin reentrenar y los fixtures garantizan la demo","who":"Lauti"},{"n":15,"date":"12/11","time":"22:35","lvl":"core","dec":"Gravedad asignada por reglas determinísticas por `type_problem` en el hub (sin LLM); la fuente envía `severity: null`","opt":"Escalamiento automático por `observation_count` · Cálculo de gravedad en Edge","why":"Reglas fijas son predecibles, auditables y evitan latencia/costo de LLM por evento","who":"Lauti"},{"n":16,"date":"12/11","time":"22:35","lvl":"core","dec":"Consolidación por `type_problem` + radio `15–20 m` + incidencia `activa` (búsqueda 6 h sin cerrar al vencer); quitar `pass_id` obligatorio y estimar `pass_count` en hub por `device_id` e intervalo configurable","opt":"`pass_id` obligatorio desde emisor · Eliminar `pass_count` del MVP","why":"Simplifica el contrato del emisor y evita duplicar incidencias activas cuando vence la ventana de búsqueda","who":"Lauti"},{"n":17,"date":"12/11","time":"22:35","lvl":"core","dec":"Transporte HTTPS `multipart/form-data` (JSON + JPEG anotado ≤ 1–2 MB) en `POST /api/v1/telemetry/events` con confirmación tras persistir ambos e idempotencia por `event_id`; imagen en carpeta persistente servida por `GET /api/v1/evidence/{evidence_id}`","opt":"Dos pasos separados (JSON luego imagen) · MQTT en MVP · Archivos estáticos públicos","why":"Garantiza atomicidad evento-evidencia, desacopla el almacenamiento futuro (S3/GCS) y deja MQTT para hardware real","who":"Lauti"},{"n":18,"date":"12/11","time":"22:35","lvl":"core","dec":"Derivación de tickets por tabla `(type_problem, jurisdiccion) → recipient_id`, 1 entidad por incidencia y receptor HTTP simulado en MVP, con `ticket_id` estable y estados de ticket (`pendiente_envio`, `fallido`, `recibido`, `en_atencion`, `resuelto`) separados de incidencia (`activa`, `en_atencion`, `resuelta`)","opt":"Múltiples entidades desde MVP · Máquina de estados única · Cierre automático por ausencia de eventos","why":"Desacopla el estado del aviso del estado del problema real y evita falsos cierres por falta de pasadas","who":"Lauti"},{"n":19,"date":"12/11","time":"22:35","lvl":"core","dec":"API de consulta con 4 endpoints (`heatmap`, listado filtrado, detalle, evidencia); el mapa de calor suma 1 contribución por incidencia activa ponderada por gravedad; verificación MVP mockeada punta a punta","opt":"Ponderar mapa por `observation_count` o `pass_count` · Imágenes base64 en JSON de detalle","why":"Evita inflar el mapa de calor por múltiples frames del mismo punto y acota la verificación al tiempo del hackathon","who":"Lauti"},{"n":20,"date":"12/11","time":"23:08","lvl":"core","dec":"Captura/detección completamente mockeada en MVP; `severity` excluido del JSON de entrada (se asigna en el hub); `jurisdiccion` calculada en el hub desde `(lat, lon)` por polígono/*bounding-box* simple (`cordoba_centro`, `cordoba_norte`, `cordoba_sur`, default `cordoba_capital`)","opt":"Jurisdicción fija única `cordoba_capital` · Nivel administrativo vial · `severity: null` en JSON de entrada","why":"Mantiene limpio el contrato del emisor, permite probar ruteo por zona geográfica real con mínimo costo y deja la captura mockeada para validar la arquitectura","who":"Lauti"},{"n":21,"date":"12/11","time":"10:48","lvl":"core","dec":"Los agentes son una herramienta continua: no se apagan por bloques horarios. En el bloque rojo oficial el agente lo menciona en una línea y sigue. Es una excepción a la fila \"las reglas oficiales mandan\"","opt":"Agentes siempre, sin aviso · Excepción anotada sin aviso · Mantener los agentes apagados en el bloque rojo","why":"\"No importan los bloques, los agentes son una herramienta continua\"","who":"Samo"},{"n":22,"date":"12/11","time":"10:48","lvl":"core","dec":"Los agentes pueden traer ideas y soluciones propias en cualquier fase, siempre como opciones para marcar, con su costo; decide la persona. Reemplaza el \"no proponer soluciones en fase 0\"","opt":"Proponen libremente · Solo si se las piden","why":"Menos restricción para los agentes sin perder la regla de que decide el participante","who":"Samo"},{"n":23,"date":"12/11","time":"10:48","lvl":"detalle","dec":"La tabla de fases de `AGENTS.md` pasa a ser orientativa (\"qué suele hacer falta\"), sin columna de prohibiciones","opt":"Modos de trabajo sin horario · Borrar la tabla","why":"Sigue sirviendo para anticipar qué necesita el equipo en cada momento","who":"Samo"},{"n":24,"date":"12/11","time":"10:48","lvl":"core","dec":"Regla 0 de código: prototipos y spikes en cualquier momento, aparte; el código de la demo espera los diagramas aprobados. Modifica la fila de los diagramas antes de codear","opt":"Mantener la regla como estaba · Eliminarla","why":"Flexibilizar sin perder la aprobación de diagramas antes de integrar la demo","who":"Samo"},{"n":25,"date":"12/11","time":"14:00","lvl":"core","dec":"Track movilidad, cruzando residuos: rutas de recolección guiadas por las cámaras de los móviles de monitoreo urbano. Documento: [`docs/producto/idea-y-epicas.md`](docs/producto/idea-y-epicas.md)","opt":"A completar por el equipo (problemas e ideas descartadas del kickoff, en `proceso.md`)","why":"Aprovecha recorridos y cámaras que ya consumen combustible, sin hardware nuevo; ataca acumulación de basura documentada en Córdoba (fichas 03 y 09)","who":"Equipo (registra Oli)"},{"n":26,"date":"12/11","time":"14:00","lvl":"producto","dec":"Las cámaras de partida son las de móviles o patrulleros de monitoreo urbano","opt":"Móviles · Cámaras fijas (CCTV) · Las dos · Dejarlo abierto","why":"Sostiene el argumento de reutilizar un recurso que ya gasta combustible","who":"Oli"},{"n":27,"date":"12/11","time":"14:00","lvl":"producto","dec":"Usuarios: municipio (planifica, ve puntos críticos) y recolectora (ejecuta rutas y carga), con dos vistas del panel","opt":"Solo la recolectora · Solo el municipio · Los dos · Dejarlo abierto","why":"El municipio planifica y la recolectora ejecuta","who":"Oli"},{"n":28,"date":"12/11","time":"14:00","lvl":"detalle","dec":"El documento de producto va en `harness/docs/producto/` y se arma por épicas, sin historias; las historias salen al refinar cada épica","opt":"`docs/producto/` en la raíz · `harness/docs/` directo · Épicas con historias","why":"Elección de Oli","who":"Oli"},{"n":29,"date":"12/11","time":"14:11","lvl":"core","dec":"Arquitectura en 5 nodos: 01 Captura (E1), 02 Detección (E2), 03 Mapa de demanda (E3), 04 Optimizador e impacto (E4 + E6), 05 Panel (E5). E0 y E7 corren en paralelo, sin nodo. Borrador en [`arquitectura/solucion.html`](arquitectura/solucion.html)","opt":"Un nodo por épica E1–E6 · 5 nodos con E6 dentro de E4","why":"El optimizador ya calcula km y carga de las dos rutas; un contrato menos para esta noche","who":"Samo"},{"n":30,"date":"12/11","time":"14:11","lvl":"producto","dec":"Se mantienen las dos vistas (municipio y recolectora) después de la revisión lean, que advirtió que duplica E5 y no elige early adopter. Ratifica la fila de las 14:00","opt":"Recolectora primero · Municipio primero · Las dos","why":"El municipio planifica y la recolectora ejecuta (fila de las 14:00)","who":"Samo"},{"n":31,"date":"12/11","time":"14:11","lvl":"core","dec":"Dos métricas principales, una por usuario: km por tonelada (recolectora) y puntos críticos atendidos a tiempo (municipio). Definen el éxito del piloto de 4 semanas; el umbral queda abierto","opt":"Km por tonelada · Puntos críticos a tiempo · % de capacidad usada · CO₂ evitado","why":"Cada vista del panel tiene su métrica; el CO₂ y los litros se derivan de los km","who":"Samo"},{"n":32,"date":"12/11","time":"14:11","lvl":"detalle","dec":"Los dueños de los nodos se cierran en persona con el equipo","opt":"Reparto por fortalezas propuesto por el agente · Variante con Samo en E4 · Hablarlo con el equipo","why":"Elección de Samo","who":"Samo"},{"n":33,"date":"12/11","time":"14:30","lvl":"producto","dec":"Movilidad en la idea = reducir el consumo de combustible con rutas más óptimas y aprovechamiento máximo de recursos existentes: móviles que ya circulan, camiones que salen llenos, menos camiones por día y horas de los recolectores","opt":"Logística de la flota · Doble uso de vehículos · Impacto en el tránsito · Transición de flota","why":"\"Reducir consumo de combustible a través de hacer más óptimas las rutas y aprovechamiento máximo de recursos\"","who":"Oli"},{"n":34,"date":"12/11","time":"14:30","lvl":"producto","dec":"El paso a paso de la solución se cuenta como flujo del sistema (6 etapas sobre los 5 nodos), en un doc aparte `docs/producto/solucion-paso-a-paso.md`","opt":"Un día concreto (historia) · Flujo del sistema · Las dos; en `idea-y-epicas.md` o doc nuevo","why":"Elección de Oli","who":"Oli"},{"n":35,"date":"12/11","time":"14:30","lvl":"producto","dec":"El flujo cubre operación + municipio; vecinos y app del chofer quedan afuera. Frecuencia de reruteo fuera del scope actual; dónde se procesan las imágenes y cómo se cierra el ciclo quedan abiertos","opt":"Solo operación · Operación + municipio · También vecinos","why":"Mantener el foco en combustible y en los dos usuarios ya decididos","who":"Oli"},{"n":36,"date":"12/11","time":"15:00","lvl":"producto","dec":"Título de la solución: \"Recolectar más, recorrer menos.\" (el título anterior pasa a ser la bajada). No es el nombre del producto, que va en `marca.md`","opt":"13 títulos en 4 grupos: movilidad y combustible (\"Menos kilómetros, menos basura en la calle\", \"Rutas de recolección que van a donde hace falta\", \"Cada litro de combustible, donde hay basura\"), reutilizar lo existente (\"Las cámaras que ya recorren la ciudad le dicen al camión adónde ir\", \"Los mismos vehículos, menos combustible\", \"Los móviles que ya circulan ahora también ven la basura\", \"Sin sensores nuevos…\"), problema simple (\"Recolectamos donde está la basura, no donde dice la ruta\", \"Del recorrido fijo a la recolección inteligente\", \"Que ningún punto crítico quede sin atender…\") y cierre (\"Calles limpias con menos camiones\", \"Menos humo, menos basura, misma flota\")","why":"Resume la movilidad en el combustible que definió Oli y se entiende sin explicar la tecnología","who":"Oli"},{"n":37,"date":"12/11","time":"14:53","lvl":"core","dec":"Pivot: de rutas de recolección a \"un móvil para autosanar la ciudad\". El patrullaje urbano que ya consume combustible solo para seguridad detecta con visión por computadora todo lo que requiere atención (microbasurales y voluminosos, vía pública como postes caídos, contenedores llenos o rotos) y avisa al área que resuelve. No se tocan las rutas de residuos. Documento: [`docs/producto/dominio-del-problema.md`](docs/producto/dominio-del-problema.md)","opt":"Seguir con rutas de recolección · Solo residuos con servicios especiales · Concepto amplio de detección urbana","why":"\"Los residuos ya tienen sus rutas y recolección\"; equilibrar las emisiones del patrullaje dándole más usos. Ahorro medido y doble impacto quedan abiertos","who":"Oli"},{"n":38,"date":"12/11","time":"14:53","lvl":"producto","dec":"El operador de los móviles es COYS, área municipal de control. Alcance de detección: microbasurales y voluminosos, vía pública, contenedores. Afuera: tránsito y estacionamiento","opt":"Área municipal · Empresa privada · Nombre del producto; categorías: las 4 ofrecidas","why":"Elección de Oli","who":"Oli"},{"n":39,"date":"12/11","time":"15:10","lvl":"producto","dec":"Tras detectar, el sistema arma un mapa priorizado para COYS, que decide y asigna al área responsable. Las épicas E3–E6 se redefinen: mapa de incidencias, priorización y asignación, panel COYS + áreas, impacto en km reutilizados","opt":"Derivar un aviso automático al área · Mapa priorizado para COYS · Aviso + ruta de la cuadrilla","why":"Elección de Oli","who":"Oli"},{"n":40,"date":"12/11","time":"15:10","lvl":"producto","dec":"Panel con dos vistas: COYS (todo, priorizado) y cada área que resuelve (sus incidencias). Reemplaza municipio + recolectora (filas 14:00 y 14:11)","opt":"COYS + áreas · Solo COYS · COYS, áreas y vecinos","why":"Elección de Oli","who":"Oli"},{"n":41,"date":"12/11","time":"15:10","lvl":"core","dec":"Cifra principal del pitch: km de patrullaje reutilizados como detección, con litros y CO₂ equivalentes. Reemplaza km por tonelada y puntos críticos a tiempo (fila 14:11); tiempo de atención, incidencias por km y recorridos evitados quedan como candidatos","opt":"Km reutilizados · Recorridos de inspección evitados · Tiempo de respuesta · Dejarlo abierto","why":"Elección de Oli; es el equilibrio de emisiones directo","who":"Oli"},{"n":42,"date":"12/11","time":"15:10","lvl":"producto","dec":"Título de la solución: \"Un móvil para autosanar la ciudad.\" Reemplaza \"Recolectar más, recorrer menos.\" (fila 15:00)","opt":"\"Un móvil para autosanar la ciudad\" · \"El mismo recorrido, más ciudad\" · Dejarlo pendiente","why":"Elección de Oli; frase del pivot","who":"Oli"},{"n":43,"date":"12/11","time":"15:08","lvl":"core","dec":"Fuentes de la v1: todo vehículo que circula con cámara, es decir, móviles de COYS, Cordobeses en Alerta y móviles policiales (Policía de Córdoba, provincial). Amplía la fila de las 14:00 (cámaras de partida)","opt":"Solo COYS · COYS + Cordobeses en Alerta · COYS + flota municipal · Todas","why":"\"Ciudad viva\": que todo vehículo con cámara sume. Recomendación de varios mentores ([`mentores.md`](mentores.md))","who":"Samo"},{"n":44,"date":"12/11","time":"15:08","lvl":"core","dec":"Tras detectar, aviso directo a cada área responsable, sin persona en el medio. Reemplaza \"mapa priorizado para COYS, que asigna\" (fila de las 15:10)","opt":"COYS asigna · Aviso directo a cada área · Según urgencia (lo urgente directo, el resto por COYS)","why":"\"Velocidad y escala. Automatizás todo y no dependés del human in the loop\". Recomendación de varios mentores","who":"Samo"},{"n":45,"date":"12/11","time":"15:08","lvl":"producto","dec":"COYS queda con una vista general (todas las incidencias y la cobertura) y no asigna. El panel sigue con dos vistas: COYS y cada área","opt":"Vista general · Solo fuente, sin panel · Supervisa lo de baja confianza","why":"Consecuencia del aviso directo","who":"Samo"},{"n":46,"date":"12/11","time":"15:08","lvl":"producto","dec":"Sin categoría héroe: cada categoría recorre el flujo completo y genera su ticket para el área que corresponde","opt":"Microbasurales · Baches · Postes y cables caídos · Contenedores, cada una como héroe","why":"\"Un ticket por cada una\"","who":"Samo"},{"n":47,"date":"12/11","time":"15:08","lvl":"producto","dec":"El ciclo de una incidencia se cierra cuando una pasada posterior ya no la ve (\"posiblemente resuelta\"); así se mide el tiempo de resolución","opt":"La próxima pasada verifica · El área la marca · Las dos · Fuera de la demo","why":"Mide la resolución sin pedirle datos al área","who":"Samo"},{"n":48,"date":"12/11","time":"15:08","lvl":"core","dec":"Arquitectura después del pivot: 01 Captura, 02 Detección y clasificación, 03 Consolidación de incidencias, 04 Derivación al área, 05 Panel e impacto (E5 + E6). Reemplaza la fila de las 14:11. Borrador en [`arquitectura/solucion.html`](arquitectura/solucion.html)","opt":"Adaptar los nodos de las épicas (mapa de incidencias, priorización y asignación) · Consolidación como nodo central con derivación automática","why":"Con varias fuentes y aviso directo, sin deduplicar cada área recibiría un aviso por avistamiento; la consolidación además cierra el ciclo","who":"Samo"},{"n":49,"date":"12/11","time":"16:30","lvl":"producto","dec":"Deck v2 (11 slides) con correcciones de Oli: portada sin bajada; dato aclarado como combustible (nafta y gasoil, por año); \"solo informan seguridad\"; idea como \"más de un fin\"; nueva slide \"costo marginal cero\"","opt":"— (correcciones directas de Oli)","why":"Que la idea se entienda slide por slide","who":"Oli"},{"n":50,"date":"12/11","time":"16:30","lvl":"producto","dec":"ODS del pitch: 11, 12, 13, 9 y 17 (propuesta del agente, a confirmar por Gina y Oli)","opt":"Lista de los 17 ODS","why":"Mentoría de Mariana: unos 5 ODS argumentados","who":"Oli (propone el agente)"},{"n":51,"date":"12/11","time":"16:30","lvl":"detalle","dec":"En la demo del deck, \"cable caído\" se reemplaza por \"quema de residuos → Ambiente\" (más sustentable; evidencia en ficha 05). No es una categoría de E2 todavía","opt":"Elección del agente a pedido de Oli","why":"Pedido de Oli: problemática más orientada a sustentabilidad","who":"Oli"},{"n":52,"date":"12/11","time":"16:30","lvl":"detalle","dec":"No se afirma que el combustible del patrullaje sea \"el menos eficiente\": no hay fuente. Se dice nafta y gasoil (mezclas E17 y B20)","opt":"Afirmarlo sin fuente","why":"Regla de medir, no estimar","who":"Oli"},{"n":53,"date":"12/11","time":"16:50","lvl":"producto","dec":"Deck v3: orden oficial del lienzo 07 con el contraste TED en gancho y problema; suma identidad del equipo y evidencia","opt":"Reordenar al formato oficial · Mantener TED y sumar lo que falta · Híbrido","why":"Elección de Oli","who":"Oli"},{"n":54,"date":"12/11","time":"16:50","lvl":"producto","dec":"\"A quién le pasa\" = COYS como institución, aunque el tip oficial pide una persona real","opt":"Operador del móvil · Quien coordina COYS · Una persona real de COYS · Institución","why":"Elección de Oli","who":"Oli"},{"n":55,"date":"12/11","time":"16:50","lvl":"producto","dec":"El prototipo (panel de `frontend/`) se muestra en vivo; la slide 12 queda como plan B simulado","opt":"En vivo · Video o capturas · Las dos","why":"Elección de Oli","who":"Oli"},{"n":56,"date":"12/11","time":"16:50","lvl":"producto","dec":"Evidencia del pitch: el pivot por los mentores (de rutas de basura a alertar a cada área)","opt":"Pivot · Cámaras existentes · Lo que falta validar · Test 3+3","why":"Elección de Oli","who":"Oli"},{"n":57,"date":"12/11","time":"16:50","lvl":"producto","dec":"Primer paso del pitch: una reunión con COYS y el municipio (reemplaza el pedido de piloto de un barrio por 4 semanas)","opt":"Piloto barrio + 4 semanas · Piloto con COYS · Reunión con COYS y el municipio","why":"Elección de Oli","who":"Oli"},{"n":58,"date":"12/11","time":"16:50","lvl":"detalle","dec":"Quién presenta se decide en el ensayo con cronómetro","opt":"Oli sola · Oli + otra persona · En el ensayo","why":"Elección de Oli; coincide con `pitch.md`","who":"Oli"},{"n":59,"date":"12/11","time":"17:10","lvl":"producto","dec":"En el pitch, \"a quién le pasa\" son los municipios que monitorean constantemente (circulan, gastan combustible y no explotan esos recorridos), no COYS. Reemplaza la fila de las 16:50. Primer paso: reunión con el municipio","opt":"COYS como institución · Municipios en general","why":"Elección de Oli: el producto escala a cualquier municipio","who":"Oli"},{"n":60,"date":"12/11","time":"17:10","lvl":"producto","dec":"Problemas que muestra el pitch: basura acumulada (ficha 03), fallas de alumbrado (66.000 reclamos en dos años, La Voz) y postes caídos con riesgo eléctrico (198 llamados a Defensa Civil en una tormenta, Perfil 7/8/2026). La demo detecta puntos de residuos, postes de luz caídos y riesgo de electrocución","opt":"— (pedido de Oli)","why":"Problemas concretos y con fuente antes de la solución","who":"Oli"},{"n":61,"date":"12/11","time":"19:40","lvl":"producto","dec":"Primera frase del pitch: \"Dos millones de litros de combustible por año recorren Córdoba mirando un solo problema.\"","opt":"Con pregunta (versión anterior) · \"Ven todo, avisan nada\" · \"Un solo problema\"; antes: el desperdicio · la ciudad que espera · pregunta directa","why":"Que el problema quede claro desde la primera frase","who":"Oli"},{"n":62,"date":"12/11","time":"","lvl":"producto","dec":"Slide 2 (gancho): los 2.000.000 de litros se muestran con 200 bidones de nafta animados (10.000 litros cada uno, ámbar, se llenan en 1,5 s) que ocupan toda la slide. La frase pasa a \"monitoreando solo seguridad\" y se saca la leyenda con la fuente (queda en el speech para preguntas). Reemplaza en parte la fila de 19:40","opt":"Gancho \"11 litros mientras dura este pitch\" (se probó y se volvió a los 2 millones) · escena de la misma esquina · foto del móvil de la Guardia Urbana · referencias TED: Rosling (cifra hecha imagen), Gates (golpe en vivo), Duarte (estructura)","why":"Hacer visible la cifra, al estilo Rosling. Para el gancho de 11 litros, Gina eligió poner el dato antes que lo ilustrativo; del cambio final no se anotó un porqué aparte","who":"Gina"},{"n":63,"date":"12/11","time":"19:40","lvl":"core","dec":"Por qué es movilidad: la flota es el recurso que optimizamos (cada km sirve a más de un fin) y hay menos vehículos en la calle (ningún área sale a buscar el problema)","opt":"La flota es el recurso · Menos vehículos en la calle · Vehículos como sensores · Las tres","why":"Elección de Oli: combinar las dos primeras","who":"Oli"},{"n":64,"date":"12/11","time":"19:40","lvl":"core","dec":"Argumento de sustentabilidad: ambiental (ni un litro ni un km más) + económico (costo marginal cero, se sostiene después del piloto)","opt":"Más servicio por litro · Litro + km evitados · Litro + prevención · Ambiental + económica","why":"Elección de Oli","who":"Oli"},{"n":65,"date":"12/11","time":"19:40","lvl":"producto","dec":"A quién le resolvemos: al municipio (paga el combustible y recibe los reclamos) y al vecino (espera hasta que alguien reporta). Amplía la fila de las 17:10","opt":"Municipio · Áreas que resuelven · Vecino · Municipio y vecino","why":"Elección de Oli","who":"Oli"},{"n":66,"date":"12/11","time":"17:40","lvl":"producto","dec":"Nueva slide 3b después de los problemas de la ciudad: el caso del nene de 9 años en Alta Gracia cuyo caballo murió electrocutado al pisar un cable pelado en la calle (Cadena 3, 5/11/2025), y la pregunta \"¿Cuántas cosas pasan en la ciudad y no estamos registrando?\". Cubre el tip oficial de una persona real; no se nombra al menor","opt":"Frase al pie de la slide 3 · Slide propia con un caso real","why":"La frase de Oli pide un ejemplo como el de la electrocución; el caso está verificado","who":"Oli (ubica el agente)"},{"n":67,"date":"12/11","time":"17:50","lvl":"producto","dec":"Se saca la slide 3b (caso de Alta Gracia). La pregunta \"¿Cuántas cosas pasan en la ciudad y no estamos registrando?\" pasa a ser el título de la slide 3 de problemas. Reemplaza la fila de las 17:40","opt":"Slide propia con caso real · Título de la slide de problemas · Subtítulo","why":"\"Es un ejemplo malísimo\": no le importa al público y no tiene sentido para el pitch","who":"Oli"},{"n":68,"date":"12/11","time":"18:10","lvl":"producto","dec":"Los problemas del pitch pasan a tres slides que se acumulan bajo el título \"¿Cuántas cosas pasan en la ciudad y no estamos registrando?\": foto de basura (la más grande), foto de árbol caído (198 llamados por postes) y tarjeta de 66.000 reclamos de alumbrado. Más imagen que texto. Las fotos van embebidas en el HTML","opt":"— (pedido de Oli)","why":"Que el problema se vea, no que se lea","who":"Oli"},{"n":69,"date":"12/11","time":"","lvl":"core","dec":"Ichnos como nombre de marca y «De la huella a la acción» como slogan","opt":"Ichnos · Cerno · Indicia · Sema · Vestigio","why":"Ichnos evoca la evidencia que deja una incidencia y que permite derivarla","who":"Juani"},{"n":70,"date":"12/11","time":"20:30","lvl":"core","dec":"Encaje con la política de movilidad urbana de la UE (Urban Mobility Framework, COM(2021) 811): reclamamos 4 de los 8 pilares con distinta fuerza (soluciones digitales directo; flota limpia, movilidad activa y segura e indicadores SUMI indirectos) y decimos en cuáles no encajamos. El doc apunta a 3 usos: Q&A del jurado, encuadre del equipo y escala/financiamiento. Complementa, no reemplaza, la fila de las 19:40 sobre por qué es movilidad → [`docs/producto/encaje-movilidad-urbana-ue.md`](docs/producto/encaje-movilidad-urbana-ue.md)","opt":"Pilares: flujos + soluciones digitales · flota y logística limpias · movilidad activa y segura · indicadores SUMI. Palancas: credibilidad UE · mercado en Europa · fondos para el piloto · diferenciación. Usos: Q&A · equipo · financiamiento · los tres","why":"Elección de Samo: los cuatro pilares y las cuatro palancas, para los tres usos","who":"Samo"},{"n":71,"date":"12/11","time":"","lvl":"core","dec":"Se adopta la grafía Ikhnos","opt":"Ichnos · Ikhnos","why":"Evita que se lea «ch» al pronunciar la marca","who":"Juani"},{"n":72,"date":"12/11","time":"21:10","lvl":"producto","dec":"Pregunta del pitch resumida: \"¿Y si cada recorrido de monitoreo hiciera una ciudad más sostenible?\". Nueva slide de solución sobre fondo claro, con el móvil con cámara como foco (entra animado, la cámara emite ondas) y dos fotos de cámaras sobre móviles. La slide de categorías y prototipo pasa a 6b","opt":"— (pedido de Oli)","why":"Que la solución se vea y sea dinámica","who":"Oli"},{"n":73,"date":"12/11","time":"21:20","lvl":"detalle","dec":"Se elimina la slide de plan B (demo simulada con tres avisos). Si falla el prototipo en vivo, no hay slide de respaldo","opt":"Mantenerla · Eliminarla","why":"Pedido de Oli","who":"Oli"},{"n":74,"date":"12/11","time":"21:21","lvl":"core","dec":"Modelo de financiamiento: convenio de piloto con la Secretaría de Movilidad de Córdoba, con Ichnos como herramienta para monitorear el Plan de Movilidad Urbana Sostenible (PMUS), que la UE financió con 600.000 € (EUROCLIMA, gestionado por la AFD en MobiliseYourCity) y que prevé un Observatorio de Movilidad. La etapa siguiente la pide el municipio por el mismo canal europeo, porque la UE no financia directo a una startup. Responde la duda \"¿cómo se financiaría?\" del test 3+3 ([lienzo 08](proceso/mural-mesa24.html#o8)). No se citan fechas ni la cantidad de municipios del PMUS: no se confirmaron en las fuentes ([MobiliseYourCity](https://www.mobiliseyourcity.net/cordobas-sustainable-urban-mobility-plan-paves-way-integrated-metropolitan-transport-system), [InfoNegocios](https://infonegocios.info/ciudad-informa/con-apoyo-tecnico-y-financiamiento-internacional-avanza-el-plan-de-movilidad-urbana))","opt":"Piloto con fondos UE, BID o CFI · Licencia anual al municipio · Pago por ahorro demostrado · Dejarlo abierto","why":"\"El piloto con fondos de la Unión Europea es una gran opción\": el municipio ya tiene el plan y la relación con la UE y la AFD, y ahora tiene que ejecutarlo y monitorearlo","who":"Samo"},{"n":75,"date":"12/11","time":"21:21","lvl":"producto","dec":"El pivot de las 14:53 y las 15:08 también se apoya en el test 3+3 (14:35–15:10): la Mesa 25 y un experto pidieron \"abarcar todas las problemáticas, no solo residuos, con una solución\". En el lienzo 08 quedó \"Cambios: no aplica\"; el cambio real fue el pivot ([`mentores.md`](mentores.md))","opt":"Registrar el pivot como cambio del test · Dejar el lienzo como está","why":"Es el ciclo construir-medir-aprender que la guía pide registrar, y evidencia para el pitch","who":"Samo"},{"n":76,"date":"12/11","time":"21:21","lvl":"producto","dec":"Se mantienen todas las fuentes (móviles municipales, Cordobeses en Alerta y móviles policiales) aunque el experto del test 3+3 dijo que la factibilidad operativa depende de la aceptación del Ministerio de Seguridad. Ratifica la fila de las 15:08; el riesgo queda en H7","opt":"Arrancar el piloto solo con móviles municipales · Mantener todas las fuentes · Solo marcarlo como riesgo","why":"Elección de Samo","who":"Samo"},{"n":77,"date":"12/11","time":"21:21","lvl":"producto","dec":"Personas de empatía después del pivot: el vecino y quien coordina los móviles de monitoreo del municipio, como supuestos a validar con entrevistas. Reemplazan a la empresa recolectora del lienzo 03. Ratifica la fila de las 19:40","opt":"Quien coordina los móviles · Jefe de un área que resuelve · Vecino · No proponer un mapa nuevo","why":"Elección de Samo: \"vecinos y municipio\"","who":"Samo"},{"n":78,"date":"12/11","time":"21:21","lvl":"detalle","dec":"El título vigente sigue siendo \"Un móvil para autosanar la ciudad.\" (fila de las 15:10). \"Detectar más, recorrer menos.\", el título de la ficha 07 del pitch flash, queda registrado como opción considerada","opt":"Registrar la inconsistencia · Dejarla solo en el lienzo","why":"Que la ficha y el pitch no digan dos títulos distintos sin que conste","who":"Samo"},{"n":79,"date":"12/11","time":"21:21","lvl":"detalle","dec":"Completa las \"opciones consideradas\" de la fila de las 14:00 con los lienzos del bloque rojo: 11 ideas de la lluvia (rutas on-demand, peso por punto, tiempos muertos, usuarios conectados a la mejor ruta, grandes generadores con rutas óptimas, vehículos recurrentes que detectan, ruta con IA frente a picos y cortes, visión computacional en autos de alerta ciudadana, brechas de conexión, sensores en contenedores, data y machine learning) y 3 preguntas \"¿Cómo podríamos…?\" (capacidad en tránsito, puntos óptimos según capacidad, tiempos muertos y combustible). Detalle en [`proceso/mural-mesa24.html`](proceso/mural-mesa24.html#o5)","opt":"Completar la fila · Dejarla como está","why":"La fila de las 14:00 decía \"a completar por el equipo\"","who":"Samo"},{"n":80,"date":"12/11","time":"","lvl":"core","dec":"Se adopta Urbis y el slogan «Detección urbana desde el patrullaje»","opt":"Ikhnos · Urbis","why":"Describe el ámbito y el origen de las detecciones","who":"Juani"},{"n":81,"date":"12/11","time":"21:40","lvl":"producto","dec":"Nueva slide 9b de financiamiento: la UE ya financió con 600.000 € (asistencia técnica, EUROCLIMA + AFD) el PMUS de Córdoba, que crea un Observatorio de Movilidad; Urbis le da datos de la calle. La siguiente etapa la pide el municipio","opt":"— (pedido de Oli; dato traído por otra sesión y verificado en MobiliseYourCity)","why":"Responde \"¿quién lo paga?\" con un canal que ya existe","who":"Oli"},{"n":82,"date":"12/11","time":"21:55","lvl":"producto","dec":"La slide 9b pasa a \"viabilidad económica\" en dos columnas: para el municipio se sostiene solo (ahorra inspección y seguimiento de incidentes, mantenible sin fondos) y para implementarlo, los 600.000 € de la UE en el PMUS de Córdoba","opt":"— (pedido de Oli)","why":"No depender solo del financiamiento europeo: mostrar que es económicamente viable para el municipio","who":"Oli"},{"n":83,"date":"12/11","time":"22:05","lvl":"producto","dec":"Métrica de impacto del pitch: aprovechamiento de la flota = km de patrullaje con Urbis activo ÷ km totales. Antes 0 %, después hasta 100 %","opt":"Aprovechamiento 0 % → 100 % · 1 km = 2 usos · 0 litros extra","why":"Muestra el antes y después y es la métrica de movilidad (maximizar el recurso de transporte)","who":"Oli"},{"n":84,"date":"12/11","time":"22:01","lvl":"core","dec":"Hardware: Urbis no suma vehículos, cámaras ni recorridos, pero sí un módulo de cómputo chico por móvil (detección a bordo con YOLOv11n, según [`arquitectura/arquitectura-sistema.md`](arquitectura/arquitectura-sistema.md)). Los lienzos dejan de decir \"sin hardware\" y el costo marginal pasa de \"cero\" a \"bajo\". Coincide con el pitch, que pasó a \"costo marginal mínimo\" y edge computing (filas 22:55 y 23:15)","opt":"Suma solo un módulo de cómputo chico · Mantener \"costo cero\" · Procesar el video fuera del móvil","why":"La arquitectura de Samo pone el modelo en el borde; decirlo antes de que lo note el jurado","who":"Samo"},{"n":85,"date":"12/11","time":"22:01","lvl":"producto","dec":"Título de la solución: \"Mismo recorrido, más sustentabilidad.\" (el que usan el deck y el speech). Reemplaza \"Un móvil para autosanar la ciudad.\" (filas 15:10 y 21:21)","opt":"\"Mismo recorrido, más sustentabilidad\" · \"Un móvil para autosanar la ciudad\" · \"Detección urbana desde el patrullaje\"","why":"Que la ficha y el pitch digan lo mismo","who":"Samo"},{"n":86,"date":"12/11","time":"22:01","lvl":"producto","dec":"Métricas en los lienzos: principal, aprovechamiento de la flota (fila 22:05); secundaria, km reutilizados con litros y CO₂ (fila 15:10)","opt":"Aprovechamiento + km reutilizados · Solo aprovechamiento","why":"El aprovechamiento muestra el antes y después; los km dan la equivalencia ambiental","who":"Samo"},{"n":87,"date":"12/11","time":"22:01","lvl":"core","dec":"PTM: \"Ciudades que se autosanen.\" Sin votación del equipo","opt":"\"Que cada kilómetro que ya recorre una ciudad también la cuide\" · \"Ciudades que se observan solas y responden antes del reclamo\" · \"Que nada de lo que pasa en la calle quede sin registrar\" · \"Ciudades que se autosanen\" (propuesta de Samo)","why":"Retoma la idea guía desde el pivot (\"un móvil para autosanar la ciudad\")","who":"Samo"},{"n":88,"date":"12/11","time":"22:01","lvl":"core","dec":"Tipo de mercado: resegmentado. El relevamiento de incidencias ya existe (reclamo del vecino y recorridas de cada área); Urbis lo reposiciona sobre el patrullaje que ya circula y mejora la gestión de cada incidencia y de cada km recorrido","opt":"Resegmentado · Clonado (vialytics como referencia) · Nuevo","why":"\"Somos un mercado resegmentado sobre cómo funciona actualmente el relevamiento de la gestión de incidencias\"","who":"Samo"},{"n":89,"date":"12/11","time":"22:01","lvl":"producto","dec":"Metas del piloto: aprovechamiento ≥ 30 % de la flota piloto, ≥ 70 % de detecciones correctas (revisión humana), tiempo de resolución medido en 4 semanas y ≥ 1 recorrido de inspección evitado por semana por área. Los km reutilizados se reportan sin umbral","opt":"Propuesta conservadora · Definirlas con el municipio · Umbrales dictados por el equipo","why":"Elección de Samo; son metas de validación, no promesas del pitch","who":"Samo"},{"n":90,"date":"12/11","time":"22:01","lvl":"producto","dec":"Costos del modelo de negocio, sin montos: módulo de cómputo por móvil, conectividad 4G/LTE y servidor, base PostGIS y mapa, entrenamiento y etiquetado del dataset de Córdoba, integración y soporte. Salen de [`arquitectura/arquitectura-sistema.md`](arquitectura/arquitectura-sistema.md)","opt":"Las cuatro familias propuestas, con selección múltiple","why":"\"Basate en cómo los chicos plantearon la factibilidad técnica\"","who":"Samo"},{"n":91,"date":"12/11","time":"22:01","lvl":"detalle","dec":"Team Canvas: equipo Hackaranda (producto Urbis). Objetivos: ganar el Demo Day, conseguir una reunión con el municipio y dejar el proceso registrado. Valores: escuchar y pivotar, aprovechar lo que existe. Reglas: las de `AGENTS.md`. Cronograma ágil: el hackathon como un sprint","opt":"Objetivos: finalistas · demo sin fallas · reunión · proceso. Valores: medir · decide quien hace · escuchar y pivotar · aprovechar lo que existe. Cronograma: hackathon · piloto · los dos","why":"Elección de Samo","who":"Samo"},{"n":92,"date":"12/11","time":"22:01","lvl":"detalle","dec":"Los lienzos oficiales del mural muestran la versión vigente y reemplazan la transcripción del papel (la foto de cada uno queda enlazada). El mapa de empatía se divide en municipio y vecino, y el lienzo 04 deja de mostrar la votación, porque no quedó registrada","opt":"Refinado arriba y papel abajo · Papel intacto con propuestas · Reemplazar el papel","why":"Que el mural sirva como estado actual del producto","who":"Samo"},{"n":93,"date":"12/11","time":"22:40","lvl":"detalle","dec":"Se saca la slide \"Qué aprendimos\" (pivot por los mentores). La evidencia queda como respuesta al jurado. Reemplaza la fila de las 16:50 sobre la evidencia del pitch","opt":"— (pedido de Oli)","why":"Síntesis","who":"Oli"},{"n":94,"date":"12/11","time":"","lvl":"detalle","dec":"Portada de Urbis con composición de Vialytics: barra clara, video de fondo y botón al mapa","opt":"— (pedido de Juani)","why":"Hacer visible el patrullaje desde la portada y conservar el acceso al prototipo interactivo","who":"Juani"},{"n":95,"date":"12/11","time":"22:45","lvl":"detalle","dec":"Se saca la slide \"Primer paso\" (reunión con el municipio); queda como respuesta al jurado","opt":"— (pedido de Oli)","why":"Síntesis","who":"Oli"},{"n":96,"date":"12/11","time":"22:55","lvl":"producto","dec":"\"Costo marginal cero\" pasa a \"costo marginal mínimo\" y se integra en la descripción de \"Para el municipio\" de la slide de viabilidad económica (flota, infraestructura y cámaras existentes); se saca su slide propia","opt":"— (pedido de Oli)","why":"\"Cero\" no se sostiene: siempre hay algún costo","who":"Oli"},{"n":97,"date":"12/11","time":"23:05","lvl":"producto","dec":"Vuelve una slide propia de ODS (11, 12, 13, 9 y 17, con una línea de por qué cada uno) después de impacto; se sacan los chips de ODS de la slide de impacto","opt":"— (pedido de Oli)","why":"Que se vea con claridad qué ODS cubrimos","who":"Oli"},{"n":98,"date":"12/11","time":"23:15","lvl":"producto","dec":"El pitch dice que Urbis usa edge computing: procesa la imagen en el móvil y no transmite ni guarda video (en la columna \"Para el municipio\" de viabilidad económica). Cierra para el pitch la pregunta abierta de dónde se procesan las imágenes; falta validarlo en la arquitectura","opt":"Móvil (edge) · Servidor del municipio · Nube","why":"Pedido de Oli: baja costo de transmisión y almacenamiento, y responde privacidad","who":"Oli"},{"n":99,"date":"12/11","time":"","lvl":"detalle","dec":"Separa los clips de detección del sistema interactivo y reduce la altura de la portada","opt":"— (pedido de Juani)","why":"Darle al sistema su propio espacio para mostrar y operar el mapa","who":"Juani"},{"n":100,"date":"12/11","time":"23:20","lvl":"producto","dec":"Se saca la slide de impacto (métrica 0 % → 100 % de aprovechamiento de la flota y los tres ejes). El impacto queda en ODS y viabilidad económica; la métrica pasa a respuesta al jurado","opt":"Sacar solo la métrica · Sacar toda la slide","why":"Elección de Oli","who":"Oli"},{"n":101,"date":"12/11","time":"23:30","lvl":"detalle","dec":"Se saca la slide \"Urbis funciona sobre los servicios que el municipio ya tiene\" (qué detecta y aviso de prototipo en vivo). Lo que detecta se dice en el speech y se ve en el prototipo, que arranca desde la slide de la solución","opt":"— (pedido de Oli)","why":"Síntesis","who":"Oli"},{"n":102,"date":"12/11","time":"23:40","lvl":"detalle","dec":"Se saca la tercera foto de problemas (poste de luminaria caído) y con ella la mención de los 66.000 reclamos de alumbrado; en viabilidad económica, Urbis \"le brinda\" datos al Observatorio de Movilidad","opt":"— (pedido de Oli)","why":"Síntesis","who":"Oli"},{"n":103,"date":"12/11","time":"23:55","lvl":"producto","dec":"Correcciones de Oli al pitch: se saca \"se sostiene solo\" (no está probado) y se habla de costo mínimo y ahorro; financiamiento como \"ya existen iniciativas de la UE en Córdoba\"; la solución habla de los mismos km con un uso más eficiente y abarcativo; la demo se narra sobre el video (detección con la cámara y mapa de calor con datos simulados); dos voces (A hasta el video, B desde el video)","opt":"— (correcciones directas de Oli)","why":"Que el pitch suene como Oli quiere y no prometa lo que no está probado","who":"Oli"},{"n":104,"date":"12/11","time":"22:45","lvl":"core","dec":"Privacidad de la evidencia: se envían solo los frames asociados a una detección, nunca video, y se propone pixelar caras y patentes antes del envío. Es una propuesta: la arquitectura en revisión (rama `architecture/init`, 12/11 22:09) envía el frame con el recuadro y sin pixelar. Queda como decisión pendiente para Samo y Diego, con la hipótesis H11","opt":"Frames con caras y patentes pixeladas · Frames sin pixelar (como en la rama) · Mantener «sin imágenes»","why":"La rama ya envía y guarda frames, así que «sin imágenes» dejó de ser cierto; pixelar protege a terceros sin perder la evidencia para el área","who":"Samo"},{"n":105,"date":"12/11","time":"22:45","lvl":"producto","dec":"Fuentes: COYS, Cordobeses en Alerta, Guardia Urbana y móviles policiales. Suma Guardia Urbana, que aparece en la arquitectura de la rama y en el speech v10. Amplía las filas de las 15:08 y las 21:21","opt":"Sumar Guardia Urbana a las tres anteriores · Lo que dice la rama (sin policía) · Lo que dice el decision log (sin Guardia Urbana)","why":"Alinea la arquitectura, el pitch y el decision log sin sacar ninguna fuente ya decidida","who":"Samo"},{"n":106,"date":"12/11","time":"22:45","lvl":"producto","dec":"Cierre del ciclo: una incidencia que una pasada posterior ya no detecta queda «posiblemente resuelta», sin afirmar que se resolvió. Precisa la fila de las 15:08 y es coherente con la rama («la falta de nuevos eventos no confirma la resolución»)","opt":"«Posiblemente resuelta» sin afirmar resolución · Cierre abierto como en la rama · «Resuelta» como en el speech v7","why":"Mide el tiempo de resolución sin prometer lo que la cámara no puede probar","who":"Samo"},{"n":107,"date":"13/11","time":"00:10","lvl":"core","dec":"El gancho pasa a una estimación propia con flota real: 770 móviles de patrullaje (700 camionetas policiales + 70 de la Guardia Urbana) × 20 L/día (supuesto) × $2.100/L = 5,6 millones de litros y unos $12.000 millones por año; el municipio (Guardia Urbana) gasta más de $1.000 millones. Se dice como estimación. Reemplaza los 2 millones de litros, que eran biocombustible de toda la flota oficial (2023), no del patrullaje","opt":"Estimación con flota real · Dato real de biocombustible · Flota sin litros · Seguir buscando","why":"Elección de Oli: el número más grande que se pueda sostener, aclarando que es estimación","who":"Oli"},{"n":108,"date":"13/11","time":"00:10","lvl":"detalle","dec":"Se suma \"equilibrar la huella de carbono que emiten las ciudades\" al bloque de ODS del speech","opt":"— (pedido de Oli)","why":"Refuerza el eje ambiental","who":"Oli"},{"n":109,"date":"13/11","time":"00:01","lvl":"producto","dec":"Métricas del prototipo en una página propia (`/#impacto`) con gráficos animados, y aviso en vivo sobre el mapa. El CO₂ se muestra como estimación con los supuestos del speech (70 móviles de la Guardia Urbana × 20 L/día × 2,6 kg CO₂/L = 1.329 t/año con doble uso); los conteos salen del mock. Va en la rama `frontend/mlp-estadisticas-aviso` para revisión de Juani","opt":"Sustentable: solo lo verdadero (0 litros extra) · + CO₂ con supuesto · + inspecciones evitadas. Ubicación: franja bajo los filtros · página aparte","why":"El speech promete «nos da estadísticas» y el criterio de impacto (25 %) no se veía; página aparte para no achicar el mapa","who":"Samo (sesión con agente frontend)"},{"n":110,"date":"13/11","time":"00:30","lvl":"detalle","dec":"Slide de solución: de la cámara del móvil sale una lluvia de etiquetas de incidencias (baches, microbasural, árbol caído, poste dañado y 16 más), cada vez más seguido, que se pierden en el borde. Muestra la innovación (la cámara ya no mira solo seguridad) sin sumar texto","opt":"Tres etiquetas fijas por área · Tres etiquetas + «todo lo que se ve en la calle» · Una etiqueta que rota · Etiquetas por área municipal · Lluvia de etiquetas","why":"Con tres etiquetas parecía que Urbis detecta solo esas tres; la lluvia transmite que son muchísimas","who":"Gina"},{"n":111,"date":"13/11","time":"00:50","lvl":"producto","dec":"Innovación en la slide y el speech de solución, con la misma frase en los dos: «Mismo recorrido, más sustentabilidad. Hoy la cámara mira solo seguridad; con Urbis, cada pasada le avisa a todas las áreas». Reemplaza «los mismos kilómetros, con un uso más eficiente» del speech","opt":"Etiquetas solas · Eyebrow «solo seguridad → todas las áreas» · Frase solo en el speech · Frase en slide y speech","why":"La auditoría marcó que faltaba «qué la hace distinta» (innovación, 20 %) y que slide y speech no decían lo mismo","who":"Gina"},{"n":112,"date":"13/11","time":"00:50","lvl":"producto","dec":"El vecino de «¿A quién le pasa?» pasa a tener dato: 90 reclamos por día solo por luces apagadas (66.000 en dos años sobre unas 130.000 luminarias, La Voz; los 90 por día son cálculo propio: 66.000 ÷ 730). En el speech: «en dos años falló más de la mitad del alumbrado de Córdoba»","opt":"66.000 reclamos en dos años · Más de la mitad del alumbrado falló · 90 reclamos por día","why":"Un número por día se siente más cerca que un acumulado de dos años, y el patrullero pasa de noche por esas calles. No pudimos abrir la nota de La Voz (el sitio bloquea la lectura automática): fecha y período exacto sin verificar","who":"Gina"},{"n":113,"date":"13/11","time":"00:50","lvl":"producto","dec":"Slide nueva 7 «Un caso, de punta a punta»: una luz apagada en Av. Colón a las 22:14, detectada, avisada a Alumbrado y verificada en la pasada siguiente. Es ilustrativo, con datos simulados. La narra la Persona B antes del video","opt":"Narración genérica del video · Caso de basura · Caso de alumbrado","why":"Une el dato de alumbrado con la demo y muestra el ciclo completo, incluido el cierre «posiblemente resuelta». Suma unos 20 segundos: el speech pasa de 3 minutos y hay que recortar","who":"Gina"},{"n":114,"date":"13/11","time":"00:50","lvl":"detalle","dec":"La slide de viabilidad dice «procesa la imagen en el mismo móvil, sin transmitir ni grabar» en vez de «edge computing», igual que el speech","opt":"—","why":"El speech evita tecnicismos","who":"Gina"},{"n":115,"date":"13/11","time":"01:05","lvl":"producto","dec":"Se saca la slide «Un caso, de punta a punta» (agregada a las 00:50) y su bloque del speech","opt":"Mantenerla · Sacarla","why":"El recorrido completo ya se ve en la demo; además el speech pasaba los 3 minutos","who":"Gina"},{"n":116,"date":"13/11","time":"01:20","lvl":"detalle","dec":"Todos los montos del deck y del speech pasan a dólares: US$7,6 millones por año (flota), casi US$700.000 (municipio), US$1,35 por litro, unos US$670.000 de la UE. Cambio BNA $1.560 por dólar (30/10/2026) y 1,12 US$ por euro (nov. 2026)","opt":"Pesos y euros · Dólares","why":"Pedido de Oli","who":"Oli"},{"n":117,"date":"13/11","time":"01:20","lvl":"detalle","dec":"«A quién le pasa» ya no muestra la fuente de La Voz, y la solución ya no dice «Hoy la cámara mira solo seguridad. Con Urbis, cada pasada le avisa a todas las áreas»","opt":"—","why":"Pedido de Oli","who":"Oli"},{"n":118,"date":"13/11","time":"01:15","lvl":"detalle","dec":"Recorte del speech a menos de 3 minutos: la solución sin \"visión por computadora\", ODS en una sola línea (se mantiene la huella de carbono) y viabilidad sin el detalle técnico. Los cinco ODS quedan en la slide","opt":"Narración del video · Viabilidad · Solución · ODS (una línea o sin slide) · Dato de alumbrado de dos años","why":"El speech pasaba los 3 minutos; se recorta lo que la slide ya dice y no el gancho, los problemas ni el cierre","who":"Gina"},{"n":119,"date":"13/11","time":"01:30","lvl":"detalle","dec":"La slide 5 vuelve a «Al vecino, que convive con incidentes evitables todos los días»; se saca de la slide el dato de 90 reclamos de alumbrado por día. El speech también vuelve a la frase anterior","opt":"Mantener el dato · Volver a la frase anterior","why":"Pedido de Gina","who":"Gina"},{"n":120,"date":"13/11","time":"00:10","lvl":"detalle","dec":"El gancho ya no muestra la nota de estimación (770 móviles × 20 L × US$1,35); la cuenta queda en el speech para responder si preguntan. La foto del árbol caído pasa a 1600×900","opt":"—","why":"Pedido de Oli","who":"Oli"},{"n":121,"date":"13/11","time":"00:30","lvl":"detalle","dec":"Viabilidad económica con encuadre parejo en las dos columnas: mismo formato de título («Costo mínimo.» / «Financiamiento UE.», con la palabra clave resaltada) y dos frases cortas de largo similar","opt":"—","why":"Pedido de Oli","who":"Oli"},{"n":122,"date":"13/11","time":"00:24","lvl":"producto","dec":"Prototipo Urbis: una sola vista oscura con zonas de calor y marcadores, inclinación 60°, acercamiento al seleccionar ticket o cuadrante, sin rutas sugeridas. «Ver toda Córdoba» recupera la vista general","opt":"Perspectiva: más alejado · más inclinado · ambos. Juani elige más inclinado. Modo único, zoom a ticket/zona y retiro de rutas: pedido directo de Juani, sin alternativas ofrecidas","why":"Simplificar la exploración y enfocar el lugar seleccionado en el mapa del demo path; aporta claridad al pitch y muestra la factibilidad del panel. Se conserva el encuadre inicial de zoom","who":"Juani"},{"n":123,"date":"13/11","time":"00:40","lvl":"detalle","dec":"La slide de viabilidad ya no muestra la línea de fuente (EUROCLIMA, AFD, MobiliseYourCity, conversión de 600.000 €). Las fuentes quedan en las notas de ensayo del speech","opt":"—","why":"Pedido de Oli","who":"Oli"},{"n":124,"date":"13/11","time":"00:55","lvl":"pitch","dec":"La apertura del speech pasa a «Creamos Urbis.» y entra directo al problema (el patrullero que ve cosas que nadie registra), en vez de «Ahora mismo, mientras estamos acá…»","opt":"—","why":"Pedido de Oli","who":"Oli"},{"n":125,"date":"13/11","time":"01:00","lvl":"detalle","dec":"Vuelve la fuente en la slide de viabilidad, ahora en una sola frase clara: «Fuente: MobiliseYourCity, 14/10/2025. Asistencia técnica de la UE (EUROCLIMA, AFD): 600.000 € ≈ US$670.000.»","opt":"Dejarla sin fuente","why":"Oli: la referencia estaba bien, solo tenía que ser clara","who":"Oli"},{"n":126,"date":"13/11","time":"01:10","lvl":"pitch","dec":"La solución explica el uso más eficiente del combustible: en la slide «Los mismos litros de combustible, ahora también detectan» y en el speech «usamos los mismos litros… cada litro sirve para la seguridad y también para cuidar la ciudad». No es una cifra medida: la mide el piloto","opt":"—","why":"Pedido de Oli","who":"Oli"},{"n":127,"date":"13/11","time":"01:15","lvl":"pitch","dec":"La frase de eficiencia del combustible queda solo en el speech; se saca de la slide de solución","opt":"—","why":"Pedido de Oli","who":"Oli"},{"n":128,"date":"13/11","time":"02:00","lvl":"detalle","dec":"Portada del deck: «Urbis», pegado debajo «by Hackaranda» con el logo horizontal Minimal / tech en lila, y más abajo «Movilidad urbana sustentable» (13/11 02:10: «by» reemplaza a «×»)","opt":"— (pedido de Gina)","why":"Identidad del equipo en la apertura, además de los nombres en el cierre","who":"Gina"},{"n":129,"date":"13/11","time":"01:30","lvl":"detalle","dec":"El deck usa el logo más nuevo de Juani (rama codex/mapa-ux, commit 95b7e18: auto y contenedor con perspectiva). Integrado en main: harness/marca/logo.svg y el deck coinciden","opt":"—","why":"Pedido de Oli","who":"Oli"},{"n":130,"date":"13/11","time":"09:00","lvl":"detalle","dec":"El deck usa un solo monto de combustible: los US$7,6 millones por año de la flota (slide 2). En «¿A quién le pasa?», el municipio es «el que paga un combustible que solo sirve para patrullar», sin los US$700.000; igual en el speech","opt":"Dejar los dos montos","why":"Los dos números juntos confundían; queda el más impactante","who":"Oli"},{"n":131,"date":"13/11","time":"09:00","lvl":"detalle","dec":"Slide de viabilidad recortada: «Para el municipio» queda en «Usa la flota y las cámaras que ya tiene» (sin la frase de procesar en el móvil); «Para implementarlo» dice «Ya existen iniciativas impulsadas por la UE para planes de movilidad sustentable»; sin línea de fuente. El dato de los 600.000 € queda para responder al jurado","opt":"Mantener monto y fuente","why":"Pedido de Oli: menos texto en la slide","who":"Oli"},{"n":132,"date":"13/11","time":"01:01","lvl":"producto","dec":"Logo: conservar estilo e incorporar auto con cámara y recuadro de detección. Retirar franja superior de la landing y acciones del ticket; sustituir historial por auditoría con derivaciones del sistema y gestiones de agente conversacional, siempre simuladas","opt":"Logo: conservar estilo con auto/cámara/recuadro · rehacer símbolo simplificado. Auditoría: solo sistema · solo agente con confirmación del área · ambos por tipo. Juani eligió conservar estilo y ambos; retiro de franja y acciones fue pedido directo","why":"Mostrar quién gestiona cada ticket y la trazabilidad de la delegación; hace visible el ciclo en el detalle del demo path. Dibujo y UI implementados, revisión visual pendiente","who":"Juani"},{"n":133,"date":"13/11","time":"10:15","lvl":"pitch","dec":"Vuelve la slide «Primer paso» (9), con dos columnas: «Punto de partida: una reunión» con el municipio y «Cómo lo probamos: un barrio piloto» de 4 semanas en Güemes o Mercado Norte. El contenido sale de idea-y-epicas §7 y del mural de Samo. La slide de ODS pasa a titularse «Impacto sustentable», con subtítulo «ODS que cumplimos». El speech suma un bloque de unos 15 segundos y supera los 3 minutos: falta recortar","opt":"—","why":"Pedido de Oli","who":"Oli"},{"n":134,"date":"13/11","time":"10:40","lvl":"pitch","dec":"«A quién le pasa»: el municipio «usa su combustible para seguridad» (antes «paga un combustible que solo sirve para patrullar»), en deck y speech. «Primer paso» suma fechas: reunión en diciembre 2026 y piloto de 4 semanas en febrero 2027","opt":"—","why":"Pedido de Oli: «solo sirve» suena agresivo para el municipio; fechas factibles propuestas por el agente, a confirmar con el equipo","who":"Oli"},{"n":135,"date":"13/11","time":"11:00","lvl":"pitch","dec":"La slide 7 («Impacto sustentable») deja la lista de 5 ODS y muestra una hoja de ruta animada en tres pasos: barrio piloto (ODS 9), ciudad (ODS 11), provincia y otras flotas (ODS 12); al pie, municipio y financiamiento UE como ODS 17. Al avanzar la línea se enciende el ODS de cada paso. Se saca el ODS 13 y la frase «equilibrar la huella de carbono» del speech, porque Urbis no reduce emisiones","opt":"A: hoja de ruta estática · B: próximos pasos inmediatos con sellos de ODS · C: hoja de ruta animada","why":"Gina eligió C: suma escalabilidad y nombra los ODS dentro del impacto","who":"Gina"},{"n":136,"date":"13/11","time":"11:20","lvl":"pitch","dec":"Se saca la slide «Primer paso» y su bloque del speech: el barrio piloto ya es el paso 1 de la hoja de ruta de la slide 7, y el speech pasaba los 3 minutos. La reunión de diciembre y el piloto de febrero quedan como respuesta al jurado. En la slide 7 se sacan los textos chicos de cada paso","opt":"Dejar las dos slides · Meter las fechas en el paso 1","why":"Pedido de Gina: menos texto y sin repetir el piloto","who":"Gina"},{"n":137,"date":"13/11","time":"11:40","lvl":"pitch","dec":"Slide 7 titulada «Próximos pasos + impacto sustentable», sin subtítulo. Fechas estimadas por paso, desde el 13/11/2026: barrio piloto en febrero 2027 (la fecha que ya tenía la slide de primer paso), ciudad en el segundo semestre de 2027 y provincia y otras flotas en 2028. Ciudad y provincia son estimaciones de Claude, no las dijo ningún mentor; el pie de la slide aclara que son estimadas","opt":"—","why":"Pedido de Gina","who":"Gina"},{"n":138,"date":"12/11","time":"23:41","lvl":"core","dec":"El área recibe foto + ubicación: cada móvil detecta, pixela caras y patentes **en el propio módulo de cómputo** y envía solo el frame del incidente, nunca video. Cierra la propuesta de las 22:45 y la decisión pendiente con Diego (H11 sigue sin probar)","opt":"Foto + ubicación · Solo dato + ubicación, sin imagen · Foto según gravedad · Pixelar en el móvil · Pixelar en el servidor","why":"Sin foto, el área tiene que confiar a ciegas o salir a verificar, y eso se come el ahorro que promete el pitch; pixelar en el móvil hace que nunca circule una cara ni una patente sin anonimizar. El speech ya no puede decir «sin transmitir ni grabar»","who":"Samo (sesión con agente mentor)"},{"n":139,"date":"13/11","time":"00:45","lvl":"producto","dec":"Modo **Flota** en el mapa para la apertura del pitch: 16 vehículos simulados (5 COYS, 5 Policía, 6 Guardia Urbana) recorren calles reales y cada incidencia aparece recién cuando un vehículo la tiene dentro del rango de cámara (50 m, el mismo halo que se dibuja). Arranca en pausa con Play, la velocidad (×1 a ×120 sobre 25 km/h) regula la duración y se pausa sola al detectar las 194. Hardcodeado: rutas OSRM precalculadas en `fleet-routes.json` y simulación en el navegador","opt":"Página aparte `#flota` · Modo dentro del mapa. Despachar a incidencias · Solo patrullar y detectar · Solo recorrido visual. Calles reales precalculadas · Líneas rectas · Ruteo en vivo. Simulación en el frontend · En el backend con stream","why":"Que se entienda el «cómo» del problema antes del mapa lleno: los vehículos que ya circulan descubren la ciudad. Sube impacto y factibilidad; se ve en la apertura","who":"Samo (sesión con agente frontend)"},{"n":140,"date":"13/11","time":"01:05","lvl":"detalle","dec":"Flota: cada vehículo patrulla su zona (k-means) en vez de salir todos del centro, se dibujan como autitos orientados, se quita el panel de detecciones y el control de atribución del mapa","opt":"— (pedido de Samo)","why":"Simula mejor cómo opera hoy la flota y diferencia autos de incidencias","who":"Samo"},{"n":141,"date":"13/11","time":"10:22","lvl":"detalle","dec":"Slide 5 y speech: «Al vecino, que convive con incidentes que podrían ser notificados» reemplaza «incidentes evitables todos los días»","opt":"«evitables» (anterior) o «podrían ser notificados»","why":"No todos los incidentes son evitables; lo que Urbis aporta es que se notifiquen","who":"Oli"},{"n":142,"date":"13/11","time":"12:00","lvl":"pitch","dec":"Slide 7 reordenada: 1) lunes 16/11/2026, reunión con el municipio (ODS 17); 2) 1/12/2026, barrio piloto (ODS 9); 3) segundo semestre de 2027, ciudad (ODS 11). Sale el paso «Provincia» (770 móviles) y el ODS 12 pasa al pie de la slide","opt":"Fechas anteriores: piloto en febrero 2027 y provincia en 2028","why":"Gina: el equipo arranca la semana que viene","who":"Gina"},{"n":143,"date":"13/11","time":"12:10","lvl":"detalle","dec":"«¿A quién le pasa?» (slide 5 y speech): primero el vecino y después el municipio","opt":"Municipio primero (anterior)","why":"Pedido de Gina","who":"Gina"},{"n":144,"date":"24/11","time":"","lvl":"core","dec":"Lienzos y decision log se publican en producción desde la landing: Vercel con root `frontend/`, HTML estáticos en `frontend/public/` (`mural-mesa24.html` y `decision-log.html`) y un menú «Documentación» en el header. Smoke check en GitHub Actions, excepción a «sin CI»","opt":"Hosting: Vercel · GitHub Pages · Netlify. Lienzo: copia estática · iframe en la landing · link al archivo en GitHub. Decision log: página generada en build · componente React · librería de markdown (la elegida en un primer momento; después se pasó el HTML ya generado a `public/`)","why":"Vercel lo eligió el usuario. `dist/` se regenera en cada deploy, por eso los HTML van a `public/`. El smoke check falla si el decision log HTML queda desfasado del `.md`","who":"Samo"},{"n":145,"date":"24/11","time":"","lvl":"producto","dec":"Header de la landing: «Documentación» despliega «Lienzos» y «Decision log». En mobile (≤680 px) el nav completo pasa a un botón «Menú»","opt":"Menú «Documentación» · Links directos junto a «Cómo funciona» · Pestaña nueva · Mobile: menú hamburguesa · scroll horizontal · solo marca y CTA","why":"Dos links más hacen el header difícil de leer; en mobile el nav se partía en varias líneas","who":"Samo"}]</script>
+<script>
+(function () {
+  var DATA = JSON.parse(document.getElementById('data').textContent);
+  var LEVELS = ['core', 'producto', 'detalle', 'pitch'];
+  var DAY_NOTE = { '7/11': 'Fase 0', '12/11': 'Día 1 · jueves', '13/11': 'Día 2 · viernes' };
+  var state = { lvl: 'all', who: '', q: '' };
+
+  function $(s) { return document.querySelector(s); }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  // Markdown mínimo de las celdas: `código`, **negrita** y [texto](ruta) (la ruta no es un enlace válido acá).
+  function md(s) {
+    return esc(s)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<span class="ref" title="$2">$1</span>');
+  }
+  function norm(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function slug(d) { return d.replace('/', '-'); }
+  function dayKey(d) { var p = d.split('/'); return Number(p[1]) * 100 + Number(p[0]); }
+  // "Samo (sesión con agente frontend)" -> nombre "Samo", nota entre paréntesis.
+  function who(it) {
+    var m = it.who.match(/^(.*?)\s*\((.*)\)\s*$/);
+    return m ? { name: m[1].trim(), note: m[2] } : { name: it.who.trim(), note: '' };
+  }
+  function hasOptions(it) { return it.opt && it.opt !== '—'; }
+
+  var DAYS = Array.from(new Set(DATA.map(function (x) { return x.date; })))
+    .sort(function (a, b) { return dayKey(a) - dayKey(b); });
+  DATA.forEach(function (it) {
+    it._h = norm([it.date, it.time, it.dec, it.opt, it.why, it.who].join(' '));
+  });
+
+  function match(it) {
+    return (state.lvl === 'all' || it.lvl === state.lvl) &&
+      (!state.who || who(it).name === state.who) &&
+      (!state.q || it._h.indexOf(state.q) !== -1);
+  }
+
+  function card(it) {
+    var w = who(it);
+    var opts = hasOptions(it)
+      ? '<p class="label">Opciones consideradas</p><ul class="opts">' +
+        it.opt.split(' · ').map(function (o) { return '<li>' + md(o) + '</li>'; }).join('') + '</ul>'
+      : '<p class="none">Sin opciones registradas en el log.</p>';
+    var replaces = /Reemplaza/.test(it.dec + ' ' + it.why)
+      ? '<span class="tag">reemplaza una anterior</span>' : '';
+    return '<li class="item" data-lvl="' + it.lvl + '" id="d' + it.n + '"><article class="card">' +
+      '<div class="head">' +
+        '<time class="time' + (it.time ? '' : ' none') + '">' + it.date + ' · ' + (it.time || 'sin hora') + '</time>' +
+        '<span class="pill">' + it.lvl + '</span>' + replaces +
+        '<div class="who"><span class="avatar" aria-hidden="true">' + esc(w.name.charAt(0)) + '</span>' +
+          '<span>' + esc(w.name) + (w.note ? ' <small>(' + esc(w.note) + ')</small>' : '') + '</span></div>' +
+        '<a class="perma" href="#d' + it.n + '" aria-label="Enlace a la decisión ' + it.n + '">#' + it.n + '</a>' +
+      '</div>' +
+      '<h3 class="decision">' + md(it.dec) + '</h3>' +
+      opts +
+      '<p class="label">Por qué</p>' +
+      '<p class="why">' + md(it.why) + '</p>' +
+    '</article></li>';
+  }
+
+  function render() {
+    var shown = DATA.filter(match);
+    var counts = {};
+    DAYS.forEach(function (d) { counts[d] = 0; });
+    shown.forEach(function (it) { counts[it.date]++; });
+
+    $('#days').innerHTML = DAYS.map(function (d) {
+      return '<li><a href="#dia-' + slug(d) + '"><span><b>' + d + '</b><small>' + (DAY_NOTE[d] || '') +
+        '</small></span><span class="n">' + counts[d] + '</span></a></li>';
+    }).join('');
+
+    $('#main').innerHTML = DAYS.map(function (d) {
+      var items = shown.filter(function (it) { return it.date === d; });
+      if (!items.length) return '';
+      return '<section class="day" id="dia-' + slug(d) + '" aria-labelledby="h-' + slug(d) + '">' +
+        '<header class="day-head"><h2 id="h-' + slug(d) + '">' + d + '</h2>' +
+        '<p>' + (DAY_NOTE[d] || '') + '</p>' +
+        '<span class="count">' + items.length + (items.length === 1 ? ' decisión' : ' decisiones') + '</span></header>' +
+        '<ol class="timeline">' + items.map(card).join('') + '</ol></section>';
+    }).join('');
+
+    $('#empty').hidden = shown.length > 0;
+    $('#count').textContent = shown.length === DATA.length
+      ? DATA.length + ' decisiones registradas'
+      : shown.length + ' de ' + DATA.length + ' decisiones';
+  }
+
+  // Hero: totales calculados del mismo dato.
+  var stats = [{ label: 'Decisiones', v: DATA.length }, { label: 'Con opciones', v: DATA.filter(hasOptions).length }];
+  LEVELS.forEach(function (l) { stats.push({ label: l, lvl: l, v: DATA.filter(function (x) { return x.lvl === l; }).length }); });
+  $('#stats').innerHTML = stats.map(function (s) {
+    return '<div class="stat"' + (s.lvl ? ' data-lvl="' + s.lvl + '"' : '') + '><dt>' +
+      (s.lvl ? '<i aria-hidden="true"></i>' : '') + esc(s.label) + '</dt><dd>' + s.v + '</dd></div>';
+  }).join('');
+
+  // Selector de personas, ordenado por cantidad de decisiones.
+  var owners = {};
+  DATA.forEach(function (it) { var n = who(it).name; owners[n] = (owners[n] || 0) + 1; });
+  var names = Object.keys(owners).sort(function (a, b) { return owners[b] - owners[a] || a.localeCompare(b, 'es'); });
+  $('#who').innerHTML = '<option value="">Todas las personas</option>' + names.map(function (n) {
+    return '<option value="' + esc(n) + '">' + esc(n) + ' (' + owners[n] + ')</option>';
+  }).join('');
+
+  $('#q').addEventListener('input', function (e) { state.q = norm(e.target.value.trim()); render(); });
+  $('#who').addEventListener('change', function (e) { state.who = e.target.value; render(); });
+  document.querySelectorAll('#lvl button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.lvl = b.getAttribute('data-filter');
+      document.querySelectorAll('#lvl button').forEach(function (x) {
+        x.setAttribute('aria-pressed', String(x === b));
+      });
+      render();
+    });
+  });
+  $('#reset').addEventListener('click', function () {
+    state.lvl = 'all'; state.who = ''; state.q = '';
+    $('#q').value = ''; $('#who').value = '';
+    document.querySelectorAll('#lvl button').forEach(function (x) {
+      x.setAttribute('aria-pressed', String(x.getAttribute('data-filter') === 'all'));
+    });
+    render();
+  });
+
+  render();
+  if (/^#d\d+$/.test(location.hash)) {
+    var target = document.getElementById(location.hash.slice(1));
+    if (target) target.scrollIntoView();
+  }
+})();
+</script>
+
+</body></html>
