@@ -316,6 +316,7 @@ button.pin[aria-pressed=true] { outline: 3px solid var(--lime); outline-offset: 
   border: 1px solid rgba(234, 240, 240, .12);
   border-radius: 12px;
   background: #000;
+  object-fit: cover;
 }
 .landing-docs-section { padding: clamp(55px, 8vw, 112px) 24px; text-align: center; }
 .landing-docs-section h2 { font-size: clamp(2rem, 4vw, 3.2rem); letter-spacing: -.04em; }
