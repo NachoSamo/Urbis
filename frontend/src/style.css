@@ -309,6 +309,39 @@ button.pin[aria-pressed=true] { outline: 3px solid var(--lime); outline-offset: 
 .landing-explainer li { padding: 26px; border-top: 3px solid var(--landing-accent); background: #192520; }
 .landing-explainer li span { font: .85rem var(--mono); }
 .landing-explainer h3 { margin: 12px 0 8px; font-size: 1.45rem; }
+.landing-explainer-video {
+  display: block;
+  width: min(960px, 100%);
+  margin: 42px auto 0;
+  border: 1px solid rgba(234, 240, 240, .12);
+  border-radius: 12px;
+  background: #000;
+  object-fit: cover;
+}
+.landing-docs-section { padding: clamp(55px, 8vw, 112px) 24px; text-align: center; }
+.landing-docs-section h2 { font-size: clamp(2rem, 4vw, 3.2rem); letter-spacing: -.04em; }
+.landing-docs-section > p:not(.landing-eyebrow) { max-width: 60ch; margin: 16px auto 0; line-height: 1.6; }
+.landing-docs-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  max-width: 760px;
+  margin: 42px auto 0;
+  text-align: left;
+}
+.landing-docs-stat { padding: 26px; border-top: 3px solid var(--landing-accent); background: #192520; }
+.landing-docs-stat strong { display: block; font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1; letter-spacing: -.04em; }
+.landing-docs-stat span { display: block; margin-top: 10px; }
+.landing-docs-stat small { display: block; margin-top: 6px; opacity: .75; }
+.landing-docs-section .landing-docs { display: inline-block; margin-top: 42px; }
+.landing-docs-section .landing-docs-toggle {
+  padding: 12px 18px;
+  border: 1px solid #455b4c;
+  border-radius: 8px;
+  font-weight: 700;
+}
+.landing-docs-section .landing-docs-toggle:hover { border-color: var(--landing-accent); color: var(--landing-accent); text-decoration: none; }
+.landing-docs-section .landing-docs-list { position: static; min-width: 280px; margin-top: 12px; text-align: left; }
 .landing-prototype {
   width: min(1360px, calc(100% - 96px));
   margin: auto;
@@ -395,6 +428,7 @@ button.pin[aria-pressed=true] { outline: 3px solid var(--lime); outline-offset: 
   .landing-copy h1 { font-size: clamp(1.9rem, 8.6vw, 2.6rem); }
   .landing-play { inset: auto 12px 12px auto; }
   .landing-explainer ol { grid-template-columns: 1fr; gap: 14px; }
+  .landing-docs-stats { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pin-label, .landing-cta { transition: none; }

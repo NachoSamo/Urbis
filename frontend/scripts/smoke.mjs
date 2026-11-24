@@ -14,7 +14,7 @@ function check(name, ok) {
   if (!ok) failed++
 }
 
-for (const file of ['index.html', 'mural-mesa24.html', 'decision-log.html']) {
+for (const file of ['index.html', 'mural-mesa24.html', 'decision-log.html', 'presentacion_urbis.mp4']) {
   check(`dist/${file} existe`, existsSync(join(dist, file)))
 }
 

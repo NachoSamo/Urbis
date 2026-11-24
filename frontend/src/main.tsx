@@ -92,6 +92,44 @@ function Filter({ label, options, value, onChange }: { label: string; options: s
   </select>
 }
 
+// Video de fondo o de sección. Sin texto ni controles encima, salvo en reduced motion (ahí muestra controles).
+// playWhenVisible: reproduce en loop mientras el video está en pantalla y pausa al salir.
+function LandingClip({ id, src, poster, ariaLabel, className, videoRef, playbackRate = 1, playWhenVisible = false, autoPlay, onPlay, onPause, children }: {
+  id?: string; src: string; poster?: string; ariaLabel?: string; className?: string
+  videoRef?: React.RefObject<HTMLVideoElement | null>; playbackRate?: number; playWhenVisible?: boolean; autoPlay: boolean
+  onPlay?: () => void; onPause?: () => void; children?: React.ReactNode
+}) {
+  const internal = useRef<HTMLVideoElement>(null)
+  const node = videoRef ?? internal
+
+  useEffect(() => {
+    const el = node.current
+    if (!el) return
+    el.defaultPlaybackRate = playbackRate
+    el.playbackRate = playbackRate
+  }, [node, playbackRate])
+
+  useEffect(() => {
+    const el = node.current
+    if (!playWhenVisible || !autoPlay || !el) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) void el.play().catch(() => {})
+      else el.pause()
+    }, { threshold: 0.5 })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [node, playWhenVisible, autoPlay])
+
+  return <video ref={node} id={id} className={className} muted loop playsInline
+    autoPlay={autoPlay && !playWhenVisible} controls={!autoPlay && playWhenVisible}
+    preload={autoPlay ? 'metadata' : 'none'} poster={poster}
+    aria-hidden={ariaLabel ? undefined : true} aria-label={ariaLabel}
+    onPlay={onPlay} onPause={onPause}>
+    <source src={src} type="video/mp4" />
+    {children}
+  </video>
+}
+
 function Landing() {
   const [autoPlay] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [playing, setPlaying] = useState(false)
@@ -114,13 +152,6 @@ function Landing() {
       removeEventListener('pointerdown', onPointer)
     }
   }, [menuOpen, docsOpen])
-
-  useEffect(() => {
-    if (film.current) {
-      film.current.defaultPlaybackRate = 1.5
-      film.current.playbackRate = 1.5
-    }
-  }, [])
 
   function scrollToSection(section: HTMLElement | null) {
     if (!section) return
@@ -153,10 +184,8 @@ function Landing() {
       </nav>
     </header>
     <section className="landing-hero" aria-labelledby="landing-title">
-      <video ref={film} id="landing-film" autoPlay={autoPlay} muted loop playsInline preload={autoPlay ? 'metadata' : 'none'}
-        poster="/demo-vision.webp" aria-hidden="true" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}>
-        <source src="/demo-vision.mp4" type="video/mp4" />
-      </video>
+      <LandingClip id="landing-film" videoRef={film} src="/demo-vision.mp4" poster="/demo-vision.webp" autoPlay={autoPlay}
+        playbackRate={1.5} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
       <div className="landing-copy">
         <h1 id="landing-title">Detección urbana<br />desde el patrullaje</h1>
         <p>Visión por computadora para detectar incidencias en la calle y avisar a quien puede atenderlas.</p>
@@ -179,8 +208,62 @@ function Landing() {
         <li><span>02</span><h3>Ubicar</h3><p>El mapa reúne evidencia, ubicación y avistamientos en el ticket de cada incidencia.</p></li>
         <li><span>03</span><h3>Derivar</h3><p>La auditoría del ticket muestra qué sistema o agente gestionó el caso y a qué área se derivó.</p></li>
       </ol>
+      <LandingClip className="landing-explainer-video" src="/presentacion_urbis.mp4" ariaLabel="Video de presentación de Urbis"
+        autoPlay={autoPlay} playWhenVisible>
+        Tu navegador no puede reproducir este video.
+      </LandingClip>
     </section>
+    <LandingDocs />
   </main>
+}
+
+// Conteos tomados de harness/proceso/mural-mesa24.html y frontend/public/decision-log.html.
+// Si cambian esos archivos, actualizar acá a mano (no lo verifica el smoke check).
+const DOC_STATS = { lienzos: 16, oficiales: 7, agregados: 9, decisiones: 149, core: 43, producto: 56, detalle: 39, pitch: 11 }
+
+function LandingDocs() {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    const onPointer = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) setOpen(false) }
+    addEventListener('keydown', onKey)
+    addEventListener('pointerdown', onPointer)
+    return () => {
+      removeEventListener('keydown', onKey)
+      removeEventListener('pointerdown', onPointer)
+    }
+  }, [open])
+
+  return <section className="landing-docs-section" ref={box} aria-labelledby="landing-docs-title">
+    <p className="landing-eyebrow">Del patrullaje a la acción</p>
+    <h2 id="landing-docs-title">Así llevamos a cabo el proceso</h2>
+    <p>Dieciséis lienzos y {DOC_STATS.decisiones} decisiones.</p>
+    <div className="landing-docs-stats">
+      <div className="landing-docs-stat">
+        <strong>{DOC_STATS.lienzos}</strong>
+        <span>lienzos de trabajo</span>
+        <small>{DOC_STATS.oficiales} oficiales · {DOC_STATS.agregados} agregados</small>
+      </div>
+      <div className="landing-docs-stat">
+        <strong>{DOC_STATS.decisiones}</strong>
+        <span>decisiones registradas</span>
+        <small>{DOC_STATS.core} core · {DOC_STATS.producto} producto</small>
+        <small>{DOC_STATS.detalle} detalle · {DOC_STATS.pitch} pitch</small>
+      </div>
+    </div>
+    <div className="landing-docs">
+      <button type="button" className="landing-docs-toggle" aria-expanded={open} aria-controls="landing-docs-section-list" onClick={() => setOpen(o => !o)}>
+        <span aria-hidden="true">{open ? '▾' : '▸'}</span> Documentación
+      </button>
+      <div id="landing-docs-section-list" className="landing-docs-list" hidden={!open}>
+        <a href="/mural-mesa24.html">Lienzos · Mesa 24</a>
+        <a href="/decision-log.html">Decision log</a>
+      </div>
+    </div>
+  </section>
 }
 
 function LandingSystem({ sectionRef }: { sectionRef: React.Ref<HTMLElement> }) {
