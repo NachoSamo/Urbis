@@ -584,3 +584,32 @@ button.pin[aria-pressed=true] { outline: 3px solid var(--lime); outline-offset: 
 .fleet-start .fleet-play { font-size: 16px; padding: 8px 18px; }
 .fleet-range-swatch { width: 12px; height: 12px; background: #dff69129; border: 1px solid #dff69180; }
 .fleet-key { top: 10px; bottom: auto; }
+
+/* Selector de idioma: pastilla con dos segmentos. El activo es claro con texto en lima oscuro (contraste 6,5:1). */
+.landing-top-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.lang-toggle {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #0d1416;
+}
+.lang-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lang-toggle button:hover { color: #eaf0f0; background: #26353a; }
+.lang-toggle button[aria-pressed="true"] { color: #3f5e12; background: #eaf0f0; }
+.lang-toggle button[aria-pressed="true"]:hover { background: #ffffff; }
+.lang-toggle img { width: 18px; height: 18px; flex: none; }
