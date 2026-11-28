@@ -4,6 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { FeatureCollection, Point } from 'geojson'
 import { BASE_SPEED_MPS, carHeadings, carIcon, carIconId, carPitches, detectedUntil, fleetColors, detections, endMeters, fleetFeatures, rangeRadius } from './fleet'
 import { attentionZones, center, city, levels, locationLabel, status, type Ticket } from './tickets'
+import { useLanguage } from './i18n'
 
 export type FleetControl = {
   meters: MutableRefObject<number>
@@ -27,6 +28,7 @@ const fleetLayers = ['fleet-range', 'fleet-dot', 'fleet-tickets']
 
 export function CityMap({ tickets, heatTickets, selected, onSelect, embedded = false, fleet }: Props) {
   const fleetMode = Boolean(fleet)
+  const { t } = useLanguage()
   const overviewZoom = embedded ? 13.25 : 11.85
   const overviewPitch = 60
   const host = useRef<HTMLDivElement>(null)
@@ -221,19 +223,19 @@ export function CityMap({ tickets, heatTickets, selected, onSelect, embedded = f
       marker.className = 'pin'
       marker.dataset.ticketId = ticket.id
       marker.style.setProperty('--pin', levels[ticket.level])
-      const detail = locationLabel(ticket) + ' · ' + status(ticket) + ' · ' + ticket.area
+      const detail = [locationLabel(ticket, t), t(status(ticket)), t(ticket.area)].join(' · ')
       marker.setAttribute('aria-haspopup', 'dialog')
-      marker.setAttribute('aria-label', ticket.type + ', ' + detail)
+      marker.setAttribute('aria-label', t(ticket.type) + ', ' + detail)
       const tooltip = document.createElement('span')
       tooltip.className = 'pin-label'
       const title = document.createElement('strong')
-      title.textContent = ticket.type
+      title.textContent = t(ticket.type)
       const copy = document.createElement('span')
       const address = document.createElement('span')
-      address.textContent = locationLabel(ticket)
+      address.textContent = locationLabel(ticket, t)
       const ticketStatus = document.createElement('span')
       ticketStatus.className = 'pin-status'
-      ticketStatus.textContent = status(ticket)
+      ticketStatus.textContent = t(status(ticket))
       copy.append(title, address, ticketStatus)
       tooltip.append(copy)
       const placePreview = () => {
@@ -254,7 +256,7 @@ export function CityMap({ tickets, heatTickets, selected, onSelect, embedded = f
       return new maplibre.Marker({ element: marker }).setLngLat(ticket.position).addTo(map)
     })
     return () => markers.forEach(marker => marker.remove())
-  }, [ready, tickets, onSelect])
+  }, [ready, tickets, onSelect, t])
 
   useEffect(() => {
     const map = instance.current
@@ -314,8 +316,8 @@ export function CityMap({ tickets, heatTickets, selected, onSelect, embedded = f
   }
 
   return <>
-    <div ref={host} className="map-host" aria-label={'Mapa de ' + city} />
-    {ready && !fleetMode && <button type="button" className="map-overview" onClick={showOverview}>Ver toda Córdoba</button>}
-    {fallback && <p className="map-warning" role="status">Cartografía base no disponible.</p>}
+    <div ref={host} className="map-host" aria-label={t('Mapa de {city}', { city })} />
+    {ready && !fleetMode && <button type="button" className="map-overview" onClick={showOverview}>{t('Ver toda Córdoba')}</button>}
+    {fallback && <p className="map-warning" role="status">{t('Cartografía base no disponible.')}</p>}
   </>
 }

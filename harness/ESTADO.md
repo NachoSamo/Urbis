@@ -39,6 +39,8 @@ Se cierran en el kickoff o en el checkpoint indicado. Al cerrarlas, pasan al dec
 
 ## Avisos
 
+- 27/11 · Samo · Frontend en inglés con toggle ES/EN: app React, lienzo Mesa 24 y decision log. La traducción vive solo en `frontend/` (`src/i18n.tsx` y `public/*.html`). Si se vuelve a copiar `harness/proceso/mural-mesa24.html` a `public/`, se pierde la traducción del lienzo. El decision log HTML suma la entrada del 27/11 (155 entradas, igual que el `.md`) · a todo el equipo
+
 - 24/11 · Samo · El mural `harness/proceso/mural-mesa24.html` queda en solo lectura: se quitan «Editar», «Importar JSON» y el link «Ver foto del papel»; la copia en `frontend/public/` se actualiza en el mismo commit. Si alguien necesita editar un lienzo, que lo diga antes de tocar el HTML · a todo el equipo
 
 - 24/11 · Samo · PR de deploy: `frontend/public/` suma `mural-mesa24.html` y `decision-log.html`, y el header de la landing suma «Documentación». Entran en el mismo commit cambios sin commitear de otros dueños: `CONTEXTO-ITERACION-1.md`, `guia-interfaz-identidad.md`, `harness/contratos.md`, `harness/marca.md` y el borrado de `Sin título.base` · a todo el equipo

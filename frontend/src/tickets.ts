@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import fixture from './tickets-mock.json'
 import type { FeatureCollection, Polygon } from 'geojson'
+import type { Translate } from './i18n'
 
 export type Position = [number, number]
 export type Activity =
@@ -85,34 +86,38 @@ export function automaticNotice(ticket: Ticket): Ticket {
 }
 
 // Presentación local de la auditoría: no envía mensajes ni modifica el payload del hub.
-export function auditTrail(ticket: Ticket) {
+// Recibe t para devolver los textos ya traducidos al idioma activo.
+export function auditTrail(ticket: Ticket, t: Translate) {
   const entries = ticket.activity.map(entry => {
     if (entry.kind === 'notice') return {
-      time: entry.time, actor: 'Sistema de derivación de Urbis',
-      action: `Aviso delegado a ${ticket.area}`,
-      detail: `Se asignó el ticket al área responsable con su ubicación y evidencia. La entrega es simulada.`,
+      time: entry.time, actor: t('Sistema de derivación de Urbis'),
+      action: t('Aviso delegado a {area}', { area: t(ticket.area) }),
+      detail: t('Se asignó el ticket al área responsable con su ubicación y evidencia. La entrega es simulada.'),
     }
     if (entry.kind === 'clear') return {
-      time: entry.time, actor: 'Sistema de verificación de Urbis',
-      action: 'La incidencia no volvió a detectarse',
-      detail: `${entry.source} registró una nueva pasada. Se requiere confirmación del área para dar el problema por resuelto.`,
+      time: entry.time, actor: t('Sistema de verificación de Urbis'),
+      action: t('La incidencia no volvió a detectarse'),
+      detail: t('{source} registró una nueva pasada. Se requiere confirmación del área para dar el problema por resuelto.', { source: t(entry.source) }),
     }
     return {
-      time: entry.time, actor: 'Sistema de visión de Urbis',
-      action: 'Detección incorporada al ticket',
-      detail: `${entry.source} · ${entry.confidence}% de confianza. Se conservó la evidencia del avistamiento.`,
+      time: entry.time, actor: t('Sistema de visión de Urbis'),
+      action: t('Detección incorporada al ticket'),
+      detail: t('{source} · {confidence}% de confianza. Se conservó la evidencia del avistamiento.', { source: t(entry.source), confidence: entry.confidence }),
     }
   })
-  return [...entries, ...ticket.audit].sort((a, b) => a.time.localeCompare(b.time))
+  const audit = ticket.audit.map(entry => ({ time: entry.time, actor: t(entry.actor), action: t(entry.action), detail: t(entry.detail) }))
+  return [...entries, ...audit].sort((a, b) => a.time.localeCompare(b.time))
 }
 
 export const statuses = ['Detectada', 'Área avisada', 'Posiblemente resuelta', 'Resolución confirmada']
 export const levels: Record<string, string> = { Alta: '#ed8a6e', Media: '#e2bc5e', Baja: '#86bea6', Extrema: '#ef9bec' }
 
-export function locationLabel(ticket: Ticket) {
+export function locationLabel(ticket: Ticket, t: Translate) {
   const reference = ticket.streetReference
-  if (reference) return `${reference.street} al ${reference.number} aprox., entre ${reference.between.join(' y ')}`
-  return ticket.address ?? ticket.position.slice().reverse().map(value => value.toFixed(5)).join(', ')
+  if (reference) return t('{street} al {number} aprox., entre {first} y {second}', {
+    street: reference.street, number: reference.number, first: reference.between[0], second: reference.between[1],
+  })
+  return ticket.address ? t(ticket.address) : ticket.position.slice().reverse().map(value => value.toFixed(5)).join(', ')
 }
 
 export function attentionZones(tickets: Ticket[]): FeatureCollection<Polygon> {
