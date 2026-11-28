@@ -68,18 +68,19 @@ export function useLanguage() {
 }
 
 // Pastilla con las dos banderas. Se muestra en el header de la landing, de la app y de impacto.
-const options: { value: Lang; flag: string; label: string }[] = [
-  { value: 'es', flag: '/flags/ar.svg', label: 'Español' },
-  { value: 'en', flag: '/flags/us.svg', label: 'English' },
+// El texto visible es la sigla; el nombre completo queda como aria-label (cumple «label in name»).
+const options: { value: Lang; flag: string; short: string; name: string }[] = [
+  { value: 'es', flag: '/flags/ar.svg', short: 'ES', name: 'Español' },
+  { value: 'en', flag: '/flags/us.svg', short: 'EN', name: 'English' },
 ]
 
-export function LanguageToggle() {
+export function LanguageToggle({ className }: { className?: string }) {
   const { lang, setLang, t } = useLanguage()
-  return <div className="lang-toggle" role="group" aria-label={t('Idioma')}>
-    {options.map(option => <button key={option.value} type="button" aria-pressed={lang === option.value}
+  return <div className={className ? `lang-toggle ${className}` : 'lang-toggle'} role="group" aria-label={t('Idioma')}>
+    {options.map(option => <button key={option.value} type="button" aria-pressed={lang === option.value} aria-label={option.name}
       onClick={() => setLang(option.value)}>
       <img src={option.flag} alt="" width={18} height={18} />
-      {option.label}
+      {option.short}
     </button>)}
   </div>
 }
