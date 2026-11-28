@@ -385,6 +385,8 @@ button.pin[aria-pressed=true] { outline: 3px solid var(--lime); outline-offset: 
 }
 @media (max-width: 680px) {
   .landing-top { width: calc(100% - 24px); min-height: 80px; }
+  .landing-top-actions { display: flex; }
+  .landing-top nav .lang-toggle-desktop { display: none; }
   .landing-menu-toggle {
     display: inline-flex;
     align-items: center;
@@ -587,6 +589,10 @@ button.pin[aria-pressed=true] { outline: 3px solid var(--lime); outline-offset: 
 
 /* Selector de idioma: pastilla con dos segmentos. El activo es claro con texto en lima oscuro (contraste 6,5:1). */
 .landing-top-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+/* En desktop el toggle va dentro de la nav, a la derecha de «Abrir mapa». Esta regla va después de la de mobile para ganarle. */
+@media (min-width: 681px) {
+  .landing-top-actions { display: none; }
+}
 .lang-toggle {
   display: inline-flex;
   gap: 2px;

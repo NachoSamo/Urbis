@@ -180,7 +180,7 @@ function Landing() {
     <header className="landing-top" ref={top}>
       <a className="brand" href="#" aria-label={t('Urbis, inicio')}><img className="mark" src="/logo.svg" alt="" /><strong>Urbis</strong></a>
       <div className="landing-top-actions">
-        <LanguageToggle />
+        <LanguageToggle className="lang-toggle-mobile" />
         <button type="button" className="landing-menu-toggle" aria-expanded={menuOpen} aria-controls="landing-menu" onClick={() => setMenuOpen(open => !open)}>{t('Menú')}</button>
       </div>
       <nav id="landing-menu" className={menuOpen ? 'open' : undefined} aria-label={t('Navegación principal')}
@@ -198,6 +198,7 @@ function Landing() {
           </div>
         </div>
         <a className="landing-cta" href="#mapa">{t('Abrir mapa')}</a>
+        <LanguageToggle className="lang-toggle-desktop" />
       </nav>
     </header>
     <section className="landing-hero" aria-labelledby="landing-title">
