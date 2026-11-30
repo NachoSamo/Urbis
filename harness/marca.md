@@ -22,6 +22,12 @@ El detalle es de lectura: se retiran las acciones de aviso y barrida. «Auditor�
 
 El mapa muestra incidencias detectadas. Cada marcador ofrece una vista previa y abre un ticket con evidencia, ubicación, auditoría y responsable. Las zonas de calor muestran atención y cobertura. El mapa mantiene una única vista oscura con marcadores y zonas de calor, inclinada a 60°. Al seleccionar un ticket o cuadrante se acerca al lugar; «Ver toda Córdoba» vuelve a la vista general. Se retiran las rutas sugeridas por pedido de Juani (13/11). [Prototipo React](../frontend/README.md) · [Solución paso a paso](docs/producto/solucion-paso-a-paso.md)
 
+**Consola de operaciones (29/11).** El producto se presenta como un centro de monitoreo: carril de navegación a la izquierda, franja de indicadores, mapa permanente y panel lateral fijo con la lista de incidencias y su detalle. El ticket ya no se abre en una tarjeta sobre el mapa: el mapa no se tapa nunca. Los marcadores se agrupan cuando hay muchos. Decisiones y opciones, en el decision log del 29/11.
+
+**Sistema de diseño.** La paleta de la tabla no cambia: se formaliza en tokens (`frontend/src/styles/tokens.css`) junto con una escala de espaciado de 4 px, radios de 3 a 12 px (rectos en la estructura, suaves solo en lo que flota sobre el mapa) y tres niveles de elevación reservados para lo que se superpone al mapa. Tipografías sin cambios: Barlow para interfaz e IBM Plex Mono para horas, identificadores, coordenadas y cifras. Se suma una etiqueta micro —mono, 11 px, versalita con tracking— para rotular columnas y secciones del tablero. La iconografía es propia: un solo trazo en una grilla de 24, dibujada desde el objeto de la calle (contenedor, poste, rama, cable); no se usan emojis.
+
+**Estado sin depender del color.** El marcador combina relleno (gravedad) y anillo (estado del ticket): lleno sin anillo es «Detectada», anillo lima «Área avisada», anillo gris «Posiblemente resuelta» y anillo verde «Resolución confirmada»; las cerradas quedan huecas. La lista y la ficha escriben siempre el estado y la gravedad, y la leyenda del mapa muestra las dos escalas por separado.
+
 ## Misión
 
 Ayudar a los municipios a detectar, ubicar y derivar incidencias urbanas con las cámaras y los recorridos que ya tienen.

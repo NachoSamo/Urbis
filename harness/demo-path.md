@@ -61,6 +61,21 @@ La portada reproduce clips de detecciones simuladas en bucle a 1,5×. «Cómo fu
 
 «Filtros» pliega los selectores del mapa sin borrar su selección. En «Flota» (`/#simulacion`), 16 móviles recorren Córdoba con cámara de 50 m. Los tickets aparecen cuando los detecta un móvil. La vista incluye reloj, velocidades, pausa y reinicio. Flota comparte la cartografía negra, la inclinación de 60° y la leyenda de Mapa. El calor se actualiza con las incidencias detectadas durante el recorrido y vuelve a su estado inicial al reiniciar.
 
+### Iteración del 29/11 · consola de operaciones
+
+El prototipo pasa a ser una sola consola (decision log 29/11). Lo que cambia en el recorrido de la demo:
+
+| Antes | Ahora |
+|---|---|
+| El marcador abría una tarjeta **sobre** el mapa | La incidencia se abre en el **panel lateral fijo**, a la derecha; el mapa nunca se tapa y se acerca al ticket al lado |
+| No había lista: solo marcadores | El panel tiene la **lista de incidencias**, buscador y filtros por tipo, estado, área y gravedad |
+| No había números a la vista | **Franja de indicadores** sobre el mapa: activas, alta o extrema, área avisada, posibles resueltas, confirmadas y zona con más activas. Cada uno filtra al tocarlo |
+| «Mapa» y «Flota» eran pantallas distintas | Una consola con **capas** (incidencias, zonas de calor, móviles). `/#simulacion` entra con la capa de móviles y el reproductor |
+| Los móviles no se podían abrir | La pestaña **Flota** del panel lista los 16 móviles; cada ficha muestra estado, posición simulada, recorrido y lo que detectó, con enlace a cada ticket |
+| 194 marcadores sueltos y superpuestos | Marcadores **agrupados**: un círculo con el conteo que se abre al hacer clic |
+
+Se conservan sin cambios: la inclinación de 60°, «Ver toda Córdoba», el acceso directo `/#mapa/deteccion` a CBA-104, el aviso en vivo a los 4, 12 y 55 s, el cierre con Escape y la auditoría de lectura del ticket. En pantallas chicas el panel es una hoja que sube desde abajo con «Ver la lista» y la navegación pasa a una barra inferior.
+
 ### Iteración en proceso · 13/11
 
 La landing no tiene franja superior y usa el logo con auto, cámara y recuadro. En el mapa, revisar CBA-101 para coordinación conversacional con Higiene urbana, CBA-102 para resolución confirmada por Alumbrado en la simulación y CBA-108 para derivación del sistema a EPEC. La auditoría muestra actor, hora, intervención y resultado; todo es simulado. CBA-104 conserva la secuencia de avistamiento y posible resolución. En Edge se verificaron los tres ejemplos, el filtro de resolución confirmada y la secuencia de CBA-104.

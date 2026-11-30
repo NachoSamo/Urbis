@@ -86,3 +86,15 @@ Lo que va al pitch, en dos listas cortas.
 ## 13/11 01:01 · Avance en logo, landing y auditoría
 
 Juani eligió conservar el estilo de la esquina y agregar auto con cámara y recuadro; para auditoría eligió ambos ejemplos simulados (derivación por sistema y gestión conversacional con confirmación del área). Se implementaron las tres copias del logo (frontend, marca y deck), retiro de franja superior, retiro de acciones y auditoría de lectura. Ejemplos locales: CBA-101 coordinación con Higiene urbana, CBA-102 confirmación de Alumbrado y CBA-108 derivación a EPEC. No hay agentes ni contactos reales. **Compilación PASS; revisión visual y smoke aún pendientes.** Juani pidió subir el avance y dejar el trabajo en proceso registrado en ESTADO.md.
+
+## 29/11 · Rediseño del frontend como consola de operaciones
+
+**Qué se probó.** Auditoría de la interfaz del prototipo con el criterio de un centro de operaciones urbano: encontrar una incidencia entre 194, entender el estado de la ciudad de un vistazo y seguir viendo el mapa mientras se lee un caso.
+
+**Qué encontramos.** La tarjeta del ticket tapaba el mapa justo cuando hace falta ubicarlo. No había lista, así que la única forma de encontrar algo era cazar marcadores superpuestos. No había ningún número operativo a la vista. «Mapa» y «Flota» mostraban mundos separados: nunca se veían vehículos e incidencias juntos. Los 194 marcadores eran botones del DOM sin agrupar. El indicador «Detectadas» siempre valía 0 porque el producto deriva el aviso en automático.
+
+**Qué se eligió.** Gina decidió entre opciones en cuatro puntos: panel lateral fijo (contra tarjeta flotante o mezcla de ambas), una sola consola con capas (contra dos vistas separadas o fusión total), franja de indicadores sobre el mapa (contra ponerlos en el panel o no ponerlos) y alcance de consola a fondo con la landing solo adoptando el sistema de diseño. Las opciones completas y el porqué están en el decision log del 29/11.
+
+**Qué se verificó.** `tsc --noEmit` y `npm run build` en PASS; `node scripts/smoke.mjs` con los 7 chequeos en PASS. Revisión en navegador de `/`, `/#mapa`, `/#mapa/deteccion`, `/#simulacion` e `/#impacto` a 1440×900, 768×1024 y 375×812, con el toggle ES/EN en ambos idiomas y la consola del navegador sin errores. Se probó abrir una incidencia desde la lista y desde el mapa, correr la simulación, abrir la ficha de un móvil y saltar desde ahí a un ticket.
+
+**Qué no prueba.** Nada de esto valida detección real, backend ni las hipótesis de impacto: los datos siguen siendo simulados y la pantalla lo dice. Tampoco hubo prueba con usuarios: es una revisión de diseño, no un test.

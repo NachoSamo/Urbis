@@ -92,7 +92,9 @@ flowchart LR
 | Pitch · video de la landing | Detecciones simuladas con la cámara: bache, rama caída y contenedor rebalsado, cada una con su ticket y su acción | Que una cámara en movimiento puede convertir lo que ve en un ticket accionable |
 | Prototipo · entrada | `/#mapa` abre el mapa oscuro de Córdoba con inclinación 3D de 60°, zonas de calor y 194 tickets simulados | Que el municipio ve toda la ciudad en un solo lugar |
 | Prototipo · secuencia automática | Se publica un ticket, otra pasada suma un avistamiento, sale el aviso y una pasada de verificación lo deja «posiblemente resuelto» | El ciclo completo, sin intervención humana |
-| Prototipo · tarjeta | Acercamiento automático al ticket; tipo, foto ilustrativa, gravedad, área responsable, auditoría simulada y próximo paso | Que el área recibe lo que necesita para actuar |
+| Prototipo · indicadores | Franja sobre el mapa con incidencias activas, de gravedad alta o extrema, avisadas, posibles resueltas, confirmadas y la zona con más activas. Cada número filtra el mapa al tocarlo | Que el municipio sabe en qué está parado y puede actuar sobre el número |
+| Prototipo · panel de la incidencia | El ticket se abre en el panel lateral, con el mapa siempre visible acercándose al lugar: tipo, foto ilustrativa, gravedad, área responsable, auditoría simulada y próximo paso | Que el área recibe lo que necesita para actuar sin perder de vista dónde pasa |
+| Prototipo · flota | La misma consola con la capa de móviles: 16 vehículos recorriendo Córdoba y la ficha de cada uno con lo que detectó | Que la detección sale de recorridos que ya existen |
 | Prototipo · auditoría | Intervenciones de sistemas y agentes conversacionales, derivación al área y confirmación simulada de Alumbrado | Trazabilidad de la gestión; revisión en navegador pendiente |
 | Prototipo · zonas de calor | Calor en zonas observadas: verde sin tickets activos y ámbar o rojo según la concentración. Las demás zonas muestran la base negra. Seleccionar un cuadrante acerca el mapa | Atención y cobertura de la ciudad |
 
@@ -146,7 +148,8 @@ El centro es un **hub de incidencias**: recibe eventos de detección, los consol
 |---|---|---|
 | El prototipo muestra 194 tickets simulados en un mapa 3D de Córdoba | [`frontend/src/tickets-mock.json`](frontend/src/tickets-mock.json), [`CityMap.tsx`](frontend/src/CityMap.tsx) | Correr el frontend y abrir `/#mapa` |
 | La gravedad tiene cuatro niveles | [`frontend/src/tickets.ts`](frontend/src/tickets.ts) (`severityLabels`) | Filtrar o abrir tickets de distinta gravedad |
-| El ciclo ticket → avistamiento → aviso → verificación corre solo | [`frontend/src/main.tsx`](frontend/src/main.tsx) | Recargar `/#mapa` y mirar la secuencia (con aviso en vivo a los 4, 12 y 55 s) |
+| El ciclo ticket → avistamiento → aviso → verificación corre solo | [`frontend/src/console/Console.tsx`](frontend/src/console/Console.tsx) | Recargar `/#mapa` y mirar la secuencia (con aviso en vivo a los 4, 12 y 55 s) |
+| Los indicadores y los estados de los móviles salen del mock, no de un valor inventado | [`frontend/src/console/ops.ts`](frontend/src/console/ops.ts) | Leer las funciones: cuentan sobre `tickets-mock.json` y `fleet-routes.json` |
 | La página de impacto calcula el CO₂ con los supuestos del speech | [`frontend/src/Impact.tsx`](frontend/src/Impact.tsx) | Abrir `/#impacto`: 70 × 20 L × 365 × 2,6 kg = 1.329 t/año |
 | El ticket sigue el payload de la arquitectura | [`tickets-mock.json`](frontend/src/tickets-mock.json) y [`arquitectura-sistema.md`](harness/arquitectura/arquitectura-sistema.md) | Comparar los campos del mock con la sección 3.3 |
 | Las cifras del pitch tienen fuente | [`harness/pitch/speech.md`](harness/pitch/speech.md), sección «Para los ensayos» | Revisar la fuente de cada cifra |
@@ -159,7 +162,8 @@ El centro es un **hub de incidencias**: recibe eventos de detección, los consol
 
 | Área | Estado |
 |---|---|
-| Prototipo frontend (landing, mapa, tarjetas, auditoría, zonas de calor) | ✅ **Funciona**, con datos simulados |
+| Prototipo frontend (landing, consola de operaciones, auditoría, zonas de calor) | ✅ **Funciona**, con datos simulados |
+| Sistema de diseño en tokens ([`frontend/src/styles/`](frontend/src/styles/)) | ✅ Aplicado a consola, landing e impacto |
 | Página de impacto y aviso en vivo | ✅ Integrados en `main`; cifras de CO₂ estimadas |
 | Backend, hub y API | ⬜ **Planeados** en la arquitectura; sin código |
 | Detección por visión por computadora | ⬜ **Por definir**: modelo real o resultados precargados |
@@ -201,9 +205,11 @@ node scripts/smoke.mjs
 ### Cómo verificar que funciona
 
 1. Vite muestra una URL local (`http://127.0.0.1:5173` por defecto): la landing reproduce los clips de detección.
-2. `/#mapa` abre la única vista del mapa: oscura, inclinada a 60°, con tickets y zonas de calor. La secuencia automática arranca sola y recargar la reinicia.
-3. Un marcador acerca el mapa y abre su tarjeta de lectura con auditoría; se cierra con Escape.
+2. `/#mapa` abre la consola: mapa oscuro inclinado a 60° con tickets agrupados y zonas de calor, franja de indicadores arriba y panel con la lista a la derecha. La secuencia automática arranca sola y recargar la reinicia.
+3. Un marcador o una fila de la lista acerca el mapa y abre la incidencia en el panel, con su auditoría; se vuelve con «Volver a la lista» o con Escape.
 4. Seleccionar un cuadrante acerca la cámara a esa zona. «Ver toda Córdoba» recupera el encuadre general. No hay rutas sugeridas.
+5. «Capas» enciende y apaga incidencias, zonas de calor y móviles. `/#simulacion` entra con los móviles andando: la pestaña «Flota» del panel abre la ficha de cada uno.
+6. En pantallas chicas el panel sube desde abajo con «Ver la lista» y la navegación pasa a una barra inferior.
 
 El detalle del prototipo está en [`frontend/README.md`](frontend/README.md). La iteración del 13/11 aplica el logo de la esquina urbana con auto, cámara y contenedor al frontend y al [deck del pitch](harness/pitch/deck.html). La landing reproduce los clips a 1,5× y «Cómo funciona» lleva a su sección. El estado de las verificaciones figura en [`ESTADO.md`](harness/ESTADO.md#en-proceso--juani).
 
@@ -240,6 +246,8 @@ No hay API: el prototipo lee datos simulados locales. La arquitectura en revisi�
 │   ├── public/                  Logo, clips, fotos ilustrativas y HTML de lienzo y decision log
 │   ├── scripts/                 Generación histórica de rutas OSRM (sin uso en la UI actual) y smoke.mjs
 │   └── src/                     App, mapa, impacto (Impact.tsx), tickets y datos simulados
+│       ├── console/             Consola de operaciones: shell, paneles, indicadores, iconos y lecturas (ops.ts)
+│       ├── styles/              Sistema de diseño: tokens, base, consola, landing e impacto
 │       └── assets/ticket-photos/  Fotos extra por tipo de incidencia (una carpeta por tipo)
 │
 ├── harness/

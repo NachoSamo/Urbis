@@ -1,0 +1,94 @@
+/* Urbis · tokens de diseño
+   Única fuente de colores, espaciados, radios, elevaciones y tipografía de la app.
+   Los colores de marca (harness/marca.md) viven acá con su nombre: asfalto, pizarra,
+   niebla, lima, terracota, ámbar, oliva y verde. Ningún componente escribe un hex suelto. */
+
+:root {
+  /* ---- Superficies (escala derivada de Asfalto #11191C y Pizarra #19252B) ---- */
+  --bg-app: #0b1114;        /* fondo de la consola, un paso por debajo del asfalto */
+  --bg-base: #11191c;       /* Asfalto · fondo general */
+  --bg-raised: #19252b;     /* Pizarra · paneles superpuestos */
+  --bg-raised-2: #1f2e35;   /* panel sobre panel: filas activas, campos */
+  --bg-sunken: #0d1416;     /* huecos: pistas de barras, grupos de botones */
+  --bg-hover: #26353a;
+  --bg-active: #2f4047;
+
+  /* ---- Líneas ---- */
+  --line: #233138;          /* hairline interno, separa filas */
+  --line-strong: #3e4d50;   /* borde de control y de panel */
+
+  /* ---- Texto ---- */
+  --text: #eaf0f0;          /* Niebla · texto principal (14.1:1 sobre pizarra) */
+  --text-muted: #a9b9ba;    /* secundario (7.4:1 sobre pizarra) */
+  --text-faint: #7f9193;    /* terciario, solo ≥13px (4.6:1 sobre pizarra) */
+  --text-on-accent: #11191c;
+
+  /* ---- Acento ---- */
+  --accent: #dff691;        /* Lima · acción principal y selección */
+  --accent-hover: #ecfbc1;
+  --accent-dim: #dff69126;
+  --accent-line: #dff69159;
+
+  /* ---- Gravedad de la incidencia (mismos valores que el mapa) ---- */
+  --sev-extrema: #ef9bec;
+  --sev-alta: #ed8a6e;
+  --sev-media: #e2bc5e;
+  --sev-baja: #86bea6;
+  --sev-sin: #a5b3a9;       /* Gris cartográfico · sin dato */
+
+  /* ---- Zonas de calor (leyenda y mapa) ---- */
+  --zone-observed: #519985;
+  --zone-warm: #b38046;
+  --zone-hot: #c65c56;
+  --zone-peak: #df6358;
+
+  /* ---- Flota ---- */
+  --fleet-coys: #dff691;
+  --fleet-policia: #7eadf2;
+  --fleet-guardia: #5fd4c8;
+
+  /* ---- Semánticos de interfaz ---- */
+  --danger: #bd472d;        /* Terracota · punto crítico */
+  --warning: #d79939;       /* Ámbar */
+  --ok: #428571;            /* Verde */
+
+  /* ---- Espaciado (escala de 4) ---- */
+  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px;
+  --s5: 20px; --s6: 24px; --s7: 32px; --s8: 48px;
+
+  /* ---- Radios: rectos en estructura, suaves solo en lo que flota ---- */
+  --r-xs: 3px; --r-sm: 5px; --r-md: 8px; --r-lg: 12px; --r-pill: 999px;
+
+  /* ---- Elevación: solo lo que se superpone al mapa levanta sombra ---- */
+  --e1: 0 1px 2px #00000040;
+  --e2: 0 6px 20px #0000005c;
+  --e3: 0 18px 48px #00000080;
+
+  /* ---- Tipografía ---- */
+  --font: Barlow, system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --t-xs: 11px; --t-sm: 13px; --t-base: 15px; --t-md: 17px;
+  --t-lg: 21px; --t-xl: 27px; --t-2xl: 34px;
+
+  /* ---- Medidas de la consola ---- */
+  --rail: 76px;
+  --panel: 384px;
+  --header-h: 56px;
+  --ops-h: 54px;
+
+  --focus: 2px solid var(--accent);
+  --speed: 160ms;
+  --ease: cubic-bezier(.2, .7, .3, 1);
+}
+
+/* Etiqueta micro: el lenguaje de un tablero operativo. Mono, versalita, con tracking. */
+.micro {
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --speed: 0ms; }
+}

@@ -288,4 +288,74 @@ const en: Record<string, string> = {
   'avistamientos': 'sightings',
   '{label}: {value} {unit} ({pct} %)': '{label}: {value} {unit} ({pct}%)',
   'Datos simulados del prototipo · cifras de sustentabilidad estimadas': 'Simulated prototype data · estimated sustainability figures',
+  'tickets': 'tickets',
+
+  // Consola de operaciones
+  'Incidencias': 'Incidents',
+  'Patrullaje en curso': 'Patrol in progress',
+  'Datos simulados': 'Simulated data',
+  'Ningún dato de esta pantalla proviene de un equipo real.': 'No data on this screen comes from real equipment.',
+  'Capas': 'Layers',
+  'Qué se dibuja sobre el mapa': 'What is drawn on the map',
+  'Zonas de calor': 'Heat zones',
+  'Móviles': 'Vehicles',
+  'En Flota los móviles quedan siempre visibles.': 'In Fleet, vehicles stay visible.',
+  'Panel de trabajo': 'Work panel',
+  'Leyenda': 'Legend',
+  'Zonas': 'Zones',
+  'Ver el mapa': 'Show the map',
+  'Ver la lista ({count})': 'Show the list ({count})',
+
+  // Franja operativa
+  'Activas': 'Open',
+  'Alta o extrema': 'High or extreme',
+  'Posibles resueltas': 'Possibly resolved',
+  'Confirmadas': 'Confirmed',
+  'Zona con más activas': 'Zone with most open',
+  'Ver solo estas en el mapa': 'Show only these on the map',
+  'Quitar el filtro': 'Clear this filter',
+  'Encuadrar esta zona': 'Frame this zone',
+  'Detecciones': 'Detections',
+  'Rango de cámara': 'Camera range',
+
+  // Búsqueda, filtros y listas
+  'Buscar por calle, tipo, área o ticket': 'Search by street, type, area or ticket',
+  'Buscar móvil o flota': 'Search vehicle or fleet',
+  'Borrar la búsqueda': 'Clear the search',
+  'Limpiar': 'Clear',
+  'Ninguna incidencia coincide': 'No incident matches',
+  'Probá con otro texto o sacá alguno de los filtros de arriba.': 'Try another search or remove one of the filters above.',
+  'Ningún móvil coincide': 'No vehicle matches',
+  'Probá con otro texto o cambiá la flota.': 'Try another search or change the fleet.',
+  'Todavía no hay detecciones': 'No detections yet',
+  'Iniciá el recorrido: las incidencias aparecen cuando un móvil pasa cerca.': 'Start the run: incidents appear when a vehicle drives past.',
+  'Volver a la lista': 'Back to the list',
+  'Gravedad {level}': '{level} severity',
+  '{street} al {number}, entre {first} y {second}': '{street} {number} block, between {first} and {second}',
+  'Coordenadas': 'Coordinates',
+
+  // Ficha del móvil
+  'Detalle del móvil {id}': 'Vehicle {id} details',
+  'Cámara de {range} m': '{range} m camera',
+  'Posición simulada': 'Simulated position',
+  'Recorrido': 'Distance covered',
+  'Incidencias detectadas': 'Incidents detected',
+  'Enlace de datos': 'Data link',
+  'Simulado · sin equipo real conectado': 'Simulated · no real equipment connected',
+  'Última detección': 'Last detection',
+  'Lo que detectó en este recorrido': 'What it detected on this run',
+  'Todavía no detectó nada en el tramo recorrido.': 'Nothing detected yet on the stretch covered.',
+  '{done} de {total}': '{done} of {total}',
+  '{done} de {total} incidencias': '{done} of {total} incidents',
+
+  // Estados operativos de la simulación (llegan desde phaseLabel, no como literal)
+  'Sin iniciar': 'Not started',
+  'En recorrido': 'On patrol',
+  'Detenido': 'Stopped',
+
+  // Controles del mapa
+  'Las incidencias y los móviles del mapa se recorren con el teclado en la lista del panel de trabajo.':
+    'Map incidents and vehicles can be reached with the keyboard from the list in the work panel.',
+  'Acercar': 'Zoom in',
+  'Alejar': 'Zoom out',
 }

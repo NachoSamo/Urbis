@@ -3,7 +3,7 @@
 > Tablero vivo. Un agente que entra al repo lee esto primero para saber **qué pasa ahora**, sin
 > recorrer el decision log entero. Cada persona actualiza su fila al cerrar una sesión.
 
-**Actualizado:** 13/11 01:01 · Juani
+**Actualizado:** 29/11 · Gina
 **Fase:** 3 · Pitch (el prototipo y la arquitectura siguen en paralelo)
 **Vertical / problema:** movilidad sostenible: **Urbis**, «Mismo recorrido, más sustentabilidad»; el patrullaje urbano detecta con visión por computadora todo lo que requiere atención → [`docs/producto/dominio-del-problema.md`](docs/producto/dominio-del-problema.md)
 **Próximo checkpoint:** Club del Pitch por vertical, 13/11 10:45 (ver [`evento.md`](evento.md#checkpoints))
@@ -19,7 +19,7 @@
 | Lauti | [Guía de interfaz e identidad](../guia-interfaz-identidad.md) para iterar landing y MVP, junto con Diego; flujo y pendientes diferenciados | Revisión de landing/MVP con Juani y Samo | Criterios de gravedad, domos y contratos por alinear |
 | Diego | [Guía de interfaz e identidad](../guia-interfaz-identidad.md) para iterar landing y MVP, junto con Lauti; estado del prototipo documentado | Revisión de landing/MVP con Juani y Samo | Criterios de gravedad, domos y contratos por alinear |
 | Juani | Logo en landing, mapa, pestaña, documentación y deck. Landing con clips a 1,5×, mapa negro con calor, tarjetas de auditoría e Impacto. Compilación y recorrido principal verificados en Edge | Revisión de UX con el equipo | Falta comprobar visualmente la exclusión de incidencias resueltas del calor |
-| Gina | | | |
+| Gina | Rediseño del frontend como **consola de operaciones**, ya en `main`: panel lateral con lista y detalle, franja de indicadores, capas, ficha de móvil, marcadores agrupados y sistema de diseño en tokens. Build y smoke en PASS; revisado en navegador a 1440×900, 768×1024 y 375×812, en ES y EN | Revisión de Juani (dueño del frontend) y de Samo (nodo 05 del recorrido) | Aprobación del cambio del paso del usuario en `arquitectura/recorrido-usuario.html` |
 | Oli | Deck v3 en formato oficial híbrido (`pitch/deck.html`) y speech (`pitch/speech.md`); sigue ensayar con el prototipo en vivo | Pitch 13/11 | Validar H1/H5/H7 (acceso a cámaras) |
 
 ## Decisiones abiertas
@@ -38,6 +38,8 @@ Se cierran en el kickoff o en el checkpoint indicado. Al cerrarlas, pasan al dec
 - [x] Qué significa "3+3": 3 presentan en la mesa y 3 visitan otra mesa (lienzo 08); el registro va en el formulario oficial (QR)
 
 ## Avisos
+
+- 29/11 · Gina · **Rediseño del frontend como consola de operaciones**, directo en `main`, sobre archivos de Juani (`CityMap.tsx`, `main.tsx`, `style.css`, `i18n.tsx`) y con archivos nuevos (`src/console/`, `src/styles/`, `src/Landing.tsx`). Cambia un paso del usuario: el ticket se abre en el panel lateral, no en una tarjeta sobre el mapa, y Mapa y Flota pasan a ser una consola con capas. Está en `demo-path.md`, `marca.md`, los dos README y el recorrido del usuario, que queda **pendiente de aprobación del dueño del nodo 05**. No cambia ningún contrato ni payload: la consola lee el mismo mock. El decision log suma 8 entradas (163 en total, igual en el `.md` y en el HTML) y `DOC_STATS` de la landing se actualizó a esa cifra · a Juani (frontend y marca), Samo (recorrido y README) y Oli (la demo del pitch ahora abre el ticket en el panel)
 
 - 27/11 · Samo · Frontend en inglés con toggle ES/EN: app React, lienzo Mesa 24 y decision log. La traducción vive solo en `frontend/` (`src/i18n.tsx` y `public/*.html`). Si se vuelve a copiar `harness/proceso/mural-mesa24.html` a `public/`, se pierde la traducción del lienzo. El decision log HTML suma la entrada del 27/11 (155 entradas, igual que el `.md`) · a todo el equipo
 
